@@ -3,13 +3,15 @@ import { corsJson, corsPreflight } from "@/lib/server/cors";
 import { z } from "zod";
 import { checkRateLimit, getRequestIp } from "@/lib/server/rate-limit";
 import { getRazorpayServerCredentials } from "@/lib/server/payments";
-import { SUBSCRIPTION_TIERS, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { BILLING_OPTIONS, getPlan } from "@/lib/server/subscription-plans";
+import { ensureSubscriptionPlan } from "@/lib/server/subscription-razorpay";
 import { sendSubscriptionEmailSafe, tierNames } from "@/lib/server/subscription-emails";
 
 const adminActionSchema = z.object({
     subscriptionId: z.string().min(1),
     action: z.enum(["cancel", "pause", "resume", "change_tier"]),
     newTier: z.string().optional(),
+    newBilling: z.enum(BILLING_OPTIONS).optional(),
 });
 
 export function OPTIONS(request) {
@@ -41,6 +43,7 @@ export async function GET(request) {
                 phone: d.phone || "",
                 status: d.status,
                 monthlyAmount: d.monthlyAmount,
+                billing: d.billing || null,
                 setupFee: d.setupFee,
                 cycleCount: d.cycleCount || 0,
                 currentPeriodEnd: d.currentPeriodEnd || null,
@@ -79,7 +82,7 @@ export async function PATCH(request) {
             return corsJson(request, { error: "Invalid payload.", details: parsed.error.flatten() }, { status: 400 });
         }
 
-        const { subscriptionId, action, newTier } = parsed.data;
+        const { subscriptionId, action, newTier, newBilling } = parsed.data;
         const db = getAdminDb();
         const subRef = db.collection("subscriptions").doc(subscriptionId);
         const subSnap = await subRef.get();
@@ -93,40 +96,25 @@ export async function PATCH(request) {
         const { FieldValue } = await import("firebase-admin/firestore");
 
         if (action === "change_tier") {
-            if (!newTier || !VALID_TIERS.includes(newTier)) {
+            const newPlan = getPlan(newTier, newBilling);
+            if (!newPlan) {
                 return corsJson(request, { error: "Invalid target tier." }, { status: 400 });
             }
             if (subData.tier === newTier) {
                 return corsJson(request, { error: "Already on this tier." }, { status: 400 });
             }
 
+            let planId = null;
             if (razorpaySubId) {
                 try {
                     const { keyId, keySecret } = getRazorpayServerCredentials();
                     const Razorpay = (await import("razorpay")).default;
                     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
 
-                    const newPlan = SUBSCRIPTION_TIERS[newTier];
-                    const planDocRef = db.collection("config").doc(`plan_${newTier}`);
-                    const planDoc = await planDocRef.get();
-                    let planId;
-                    if (planDoc.exists && planDoc.data().razorpayPlanId && planDoc.data().monthlyAmount === newPlan.monthlyAmountINR) {
-                        planId = planDoc.data().razorpayPlanId;
-                    } else {
-                        const rpPlan = await razorpay.plans.create({
-                            period: "monthly", interval: 1,
-                            item: { name: newPlan.name, amount: newPlan.monthlyAmountINR * 100, currency: "INR", description: newPlan.description },
-                            notes: { tier: newTier, source: "dev_infinity_cloud" },
-                        });
-                        planId = rpPlan.id;
-                        await planDocRef.set({
-                            razorpayPlanId: planId, tier: newTier,
-                            monthlyAmount: newPlan.monthlyAmountINR, setupFee: newPlan.setupFeeINR,
-                            createdAt: FieldValue.serverTimestamp(),
-                        });
-                    }
-
-                    await razorpay.subscriptions.update(razorpaySubId, { plan_id: planId });
+                    planId = await ensureSubscriptionPlan(razorpay, db, newPlan);
+                    await razorpay.subscriptions.update(razorpaySubId, {
+                        plan_id: planId, schedule_change_at: "cycle_end",
+                    });
                 } catch (rpErr) {
                     console.error("Admin Razorpay tier change failed:", rpErr.message);
                     return corsJson(request, { error: `Razorpay error: ${rpErr.message}` }, { status: 502 });
@@ -135,7 +123,10 @@ export async function PATCH(request) {
 
             const oldTier = subData.tier;
             await subRef.update({
-                pendingTierChange: { from: oldTier, to: newTier, requestedAt: FieldValue.serverTimestamp() },
+                pendingTierChange: {
+                    from: oldTier, to: newTier, billing: newPlan.billing, monthlyAmount: newPlan.monthlyAmountINR,
+                    razorpayPlanId: planId, requestedAt: FieldValue.serverTimestamp(),
+                },
                 updatedAt: FieldValue.serverTimestamp(),
             });
 

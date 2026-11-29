@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { SUBSCRIPTION_TIERS } from "@/lib/server/subscription-plans";
+import { SUBSCRIPTION_TIERS, getPlan, subscriptionPeriodEnd, subscriptionPlanMetadata } from "@/lib/server/subscription-plans";
 import { sendSubscriptionEmailSafe, tierNames } from "@/lib/server/subscription-emails";
 
 /**
@@ -29,11 +29,8 @@ function verifyWebhookSignature(body, signature, secret) {
  */
 function buildNewSubscriptionDoc(subscriptionId, entity, notes) {
     const tier = notes?.tier || "base";
-    const planConfig = SUBSCRIPTION_TIERS[tier];
+    const planConfig = subscriptionPlanMetadata(entity, notes);
     if (!planConfig) return null;
-
-    const periodEnd = new Date();
-    periodEnd.setDate(periodEnd.getDate() + 30);
 
     return {
         tier,
@@ -45,7 +42,7 @@ function buildNewSubscriptionDoc(subscriptionId, entity, notes) {
         razorpayPlanId: entity?.plan_id || "",
         activatedAt: FieldValue.serverTimestamp(),
         currentPeriodStart: FieldValue.serverTimestamp(),
-        currentPeriodEnd: periodEnd.toISOString(),
+        currentPeriodEnd: planConfig.currentPeriodEnd,
         computeUsage: {
             totalAllowed: planConfig.computeHours.total,
             usedThisPeriod: 0,
@@ -58,6 +55,7 @@ function buildNewSubscriptionDoc(subscriptionId, entity, notes) {
             claude: { allowed: planConfig.apiAccess.claudeHours, used: 0 },
         },
         monthlyAmount: planConfig.monthlyAmountINR,
+        billing: planConfig.billing,
         setupFee: planConfig.setupFeeINR,
         cycleCount: 1,
         createdAt: FieldValue.serverTimestamp(),
@@ -145,14 +143,12 @@ export async function POST(request) {
                     }
                 } else {
                     // Document already exists (edge case) — just activate it.
-                    const periodEnd = new Date();
-                    periodEnd.setDate(periodEnd.getDate() + 30);
-                    const tier = subSnap.data()?.tier;
+                    const { tier, billing } = subSnap.data();
                     await subRef.update({
                         status: "active",
                         activatedAt: FieldValue.serverTimestamp(),
                         currentPeriodStart: FieldValue.serverTimestamp(),
-                        currentPeriodEnd: periodEnd.toISOString(),
+                        currentPeriodEnd: subscriptionPeriodEnd(entity, getPlan(tier, billing)),
                         cycleCount: FieldValue.increment(1),
                         updatedAt: FieldValue.serverTimestamp(),
                         ...(tier ? buildPeriodResetUpdate(tier) : {}),
@@ -168,15 +164,20 @@ export async function POST(request) {
                 const chargeEntity = payload.payment?.entity;
                 if (chargeEntity?.status === "captured") {
                     const subData = subSnap.data();
-                    const tier = subData?.tier;
-                    const periodEnd = new Date();
-                    periodEnd.setDate(periodEnd.getDate() + 30);
+                    const pending = subData.pendingTierChange;
+                    const applied = pending?.razorpayPlanId && pending.razorpayPlanId === entity.plan_id;
+                    const tier = applied ? pending.to : subData.tier;
+                    const billing = applied ? pending.billing : subData.billing;
                     await subRef.update({
                         cycleCount: FieldValue.increment(1),
                         lastChargedAt: FieldValue.serverTimestamp(),
                         lastChargeAmount: chargeEntity.amount,
                         currentPeriodStart: FieldValue.serverTimestamp(),
-                        currentPeriodEnd: periodEnd.toISOString(),
+                        currentPeriodEnd: subscriptionPeriodEnd(entity, getPlan(tier, billing)),
+                        ...(applied && {
+                            tier, billing, monthlyAmount: pending.monthlyAmount,
+                            razorpayPlanId: entity.plan_id, pendingTierChange: FieldValue.delete(),
+                        }),
                         updatedAt: FieldValue.serverTimestamp(),
                         ...(tier ? buildPeriodResetUpdate(tier) : {}),
                     });

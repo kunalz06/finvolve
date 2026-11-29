@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AnimatedDiv } from "@/components/ui/Animated";
 import {
   ArrowRight,
   Bot,
@@ -13,8 +12,6 @@ import {
   Clock,
   Cloud,
   Cpu,
-  Flame,
-  Gauge,
   HelpCircle,
   IndianRupee,
   Layers,
@@ -32,7 +29,8 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { SUBSCRIPTION_TIERS } from "@/lib/server/subscription-plans";
+import StarterBilling from "@/components/cloud/StarterBilling";
+import { getPlan, STARTER_BILLING_OPTIONS } from "@/lib/server/subscription-plans";
 import { RENTAL_CONFIG } from "@/lib/server/rental-plans";
 import { apiUrl } from "@/lib/api";
 
@@ -44,17 +42,11 @@ const tierIcons = {
   highest: Cloud,
 };
 
-const tierBadges = {
-  base: { label: "Starter", color: "bg-[var(--primary)]", text: "!text-white" },
-  medium: { label: "Most Popular", color: "bg-[var(--accent)]", text: "!text-white" },
-  highest: { label: "Enterprise", color: "bg-[var(--accent-cool)]", text: "!text-slate-950" },
-};
-
 const comparisonFeatures = [
   {
     name: "Compute Allocation",
     desc: "Dedicated CPU runtime per billing cycle",
-    base: "300 Hours / 15 days (Split)",
+    base: "300 hours per billing cycle (150 per half)",
     medium: "600 Hours (Unrestricted)",
     highest: "1,000 Hours (Dedicated)",
   },
@@ -126,11 +118,11 @@ const comparisonFeatures = [
 const faqs = [
   {
     q: "How are compute hours allocated and tracked?",
-    a: "Compute hours represent dedicated execution runtime for your workloads and scripts. Your usage resets at the start of each billing cycle automatically. The Starter plan bills every 15 days with 300 hours split across the period (150h first half / 150h second half), while Pro and Enterprise tiers provide unrestricted monthly pools that reset every 30 days.",
+    a: "Compute hours represent dedicated execution runtime for your workloads and scripts. Your usage resets at the start of each billing cycle automatically. Starter includes 300 hours per billing cycle (150 hours per half), whether you select 15-day or monthly billing. Pro and Enterprise include unrestricted pools that reset monthly.",
   },
   {
     q: "Can I pause or resume my subscription at any time?",
-    a: "Yes! You have full self-service control from your personal Cloud Dashboard. Pausing freezes your runtime counter, stops future monthly recurring charges, and preserves your configuration so you can resume whenever you are ready.",
+    a: "Yes! You have full self-service control from your personal Cloud Dashboard. Pausing freezes your runtime counter, stops future recurring charges, and preserves your configuration so you can resume whenever you are ready.",
   },
   {
     q: "How does AI Model API access work?",
@@ -142,7 +134,7 @@ const faqs = [
   },
   {
     q: "How do plan upgrades and downgrades work?",
-    a: "You can transition between tiers anytime from your dashboard. Upgrades or plan switches are scheduled for your upcoming renewal date so your current plan benefits continue without disruption. For the Starter plan, changes take effect at the next 15-day renewal; for Pro and Enterprise, at the next monthly renewal.",
+    a: "You can transition between tiers anytime from your dashboard. Upgrades or plan switches are scheduled for your upcoming renewal date so your current plan benefits continue without disruption. The renewal date follows your current billing period.",
   },
 ];
 
@@ -161,6 +153,7 @@ function loadRazorpayScript() {
 }
 
 export default function CloudPage() {
+  const [starterBilling, setStarterBilling] = useState(STARTER_BILLING_OPTIONS[0].id);
   const [openFaq, setOpenFaq] = useState(null);
   const [showComparison, setShowComparison] = useState(true);
   const [rentalForm, setRentalForm] = useState({ name: "", email: "", phone: "", days: 7 });
@@ -253,242 +246,81 @@ export default function CloudPage() {
   return (
     <div className="min-h-screen px-4 py-6 sm:px-6 sm:py-8 md:py-12">
       <div className="container space-y-8 sm:space-y-10 md:space-y-12 lg:space-y-16">
-        {/* Hero Section */}
-        <section className="glass-surface-strong relative overflow-hidden rounded-2xl px-4 py-8 sm:px-6 sm:py-10 md:px-10 md:py-14 lg:px-12 lg:py-16">
-          <div className="relative z-10 max-w-4xl space-y-4 sm:space-y-6">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <div className="glass-chip-strong inline-flex items-center gap-2 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-black uppercase tracking-wider text-primary">
-                <Cloud size={16} className="text-primary sm:hidden" />
-                <Cloud size={18} className="hidden sm:text-primary sm:block" />
-                <span>DEV♾️ Cloud Infrastructure</span>
-              </div>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl font-black leading-[1.1] sm:leading-[1.08] text-[var(--heading)] md:text-5xl lg:text-6xl xl:text-7xl">
-              High-Performance <br className="hidden sm:inline" />
-              <span className="glass-text-gradient">Compute & AI Models</span> on Demand
+        <section className="gradient-section glass-surface-strong grid items-center gap-8 rounded-[28px] px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[1.35fr_1fr] lg:gap-12 lg:px-12" aria-labelledby="cloud-title">
+          <div className="space-y-5">
+            <p className="font-code-brand text-sm font-bold uppercase tracking-widest text-primary">DEV Infinity Cloud</p>
+            <h1 id="cloud-title" className="text-4xl font-black leading-[1.04] tracking-[-0.045em] text-[var(--heading)] sm:text-5xl lg:text-6xl">
+              Cloud compute and <span className="brand-gradient-text">AI model APIs</span>
             </h1>
-
-            <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--foreground)] font-medium md:text-lg lg:text-xl">
-              Deploy instantly to high-capacity compute engines and unified frontier LLM APIs (GPT-4o, Gemini, Claude). Zero infrastructure overhead, transparent pricing, and self-service control.
+            <p className="max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg">
+              Run automation and model workloads with a subscription, or rent compute by the hour for short jobs.
             </p>
-
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-              <Button href="#plans" variant="primary" size="large" className="touch-target">
-                View Pricing Plans <ArrowRight size={16} className="sm:hidden" />
-                <ArrowRight size={18} className="hidden sm:block" />
-              </Button>
-              <Button href="/dev/cloud/dashboard" variant="secondary" size="large" className="touch-target">
-                <Zap size={16} className="sm:hidden" /> <Zap size={18} className="hidden sm:block" /> Open Cloud Dashboard
-              </Button>
+            <div className="flex flex-wrap gap-3">
+              <Button href="#plans" size="large">Compare subscriptions <ArrowRight size={18} aria-hidden="true" /></Button>
+              <Button href="/dev/cloud/dashboard" variant="secondary" size="large">Cloud Dashboard</Button>
             </div>
-
-            {/* Live Feature Badges */}
-            <div className="grid grid-cols-2 gap-3 pt-6 border-t-2 border-[var(--border-soft)] sm:grid-cols-4">
-              {[
-                { icon: Zap, label: "Instant Provisioning", sub: "< 60s Activation" },
-                { icon: ShieldCheck, label: "Dedicated Security", sub: "Isolated Containers" },
-                { icon: Gauge, label: "99.9% Uptime", sub: "Enterprise Reliability" },
-                { icon: RefreshCw, label: "Flexible Lifecycle", sub: "Pause & Resume Anytime" },
-              ].map((badge, idx) => (
-                <div key={idx} className="flex items-center gap-3">
-                  <div className="glass-icon-plate flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl">
-                    <badge.icon size={18} className="text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-black text-[var(--heading)]">{badge.label}</p>
-                    <p className="text-[11px] font-semibold text-[var(--muted)]">{badge.sub}</p>
-                  </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)] p-5 sm:p-7">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="glass-icon-plate flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Cpu size={20} className="text-primary" aria-hidden="true" /></span>
+              <h2 className="text-xl font-black text-[var(--heading)]">Starter subscriptions</h2>
+            </div>
+            <dl className="divide-y divide-[var(--border-soft)]">
+              {STARTER_BILLING_OPTIONS.map(({ id, label, amountINR }) => (
+                <div key={id} className="flex items-center justify-between gap-3 py-3">
+                  <dt className="text-sm text-[var(--muted)]">Every {label}</dt>
+                  <dd className="text-xl font-black text-[var(--heading)]">₹{amountINR.toLocaleString("en-IN")}</dd>
                 </div>
               ))}
+            </dl>
+            <div className="mt-4 border-t border-[var(--border-soft)] pt-4">
+              <Link href="#rent-services" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">Rent compute at ₹10 per hour <ArrowRight size={16} aria-hidden="true" /></Link>
             </div>
           </div>
         </section>
 
-        {/* Capability Highlights Grid */}
-        <section className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[
-            {
-              icon: Cpu,
-              tag: "COMPUTE ENGINES",
-              title: "Up to 1,000 hrs/mo",
-              desc: "Fast, isolated virtual engines for heavy processing, background microservices, and intensive automation.",
-              color: "bg-[var(--primary)]",
-            },
-            {
-              icon: Bot,
-              tag: "FRONTIER AI ACCESS",
-              title: "Unified LLM APIs",
-              desc: "Direct integration with OpenAI GPT, Google Gemini, and Claude models without managing separate accounts.",
-              color: "bg-[var(--accent)]",
-            },
-            {
-              icon: Shield,
-              tag: "ENTERPRISE POWER",
-              title: "Dedicated GPUs & MATLAB",
-              desc: "NVIDIA Tensor Core GPU access paired with MATLAB and engineering suites for complex mathematical modeling.",
-              color: "bg-[var(--accent-cool)]",
-            },
-          ].map((feature, i) => (
-            <AnimatedDiv
-              key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
-            >
-              <Card hover={true} className="h-full space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[var(--border)] ${feature.color} shadow-[var(--shadow-soft)]`}>
-                    <feature.icon className="text-white" size={24} />
-                  </div>
-                  <span className="font-code-brand text-xs font-black uppercase tracking-wider text-[var(--muted)]">
-                    {feature.tag}
-                  </span>
-                </div>
-                <h3 className="text-xl font-black text-[var(--heading)]">{feature.title}</h3>
-                <p className="text-sm leading-relaxed text-[var(--foreground)] font-medium">{feature.desc}</p>
-              </Card>
-            </AnimatedDiv>
-          ))}
-        </section>
-
-        {/* Pricing Cards Section */}
-        <section id="plans" className="space-y-8 scroll-mt-24">
-          <div className="text-center space-y-3">
-            <div className="glass-chip-strong inline-flex items-center gap-2 rounded-xl px-4 py-1.5 text-xs font-black uppercase tracking-wider text-primary">
-              <Sparkles size={14} />
-              <span>Transparent Subscription Plans</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[var(--heading)] md:text-4xl lg:text-5xl">
-              Choose Your Compute Capacity
-            </h2>
-            <p className="mx-auto max-w-2xl text-sm sm:text-base text-[var(--foreground)] font-medium md:text-lg">
-              Simple monthly billing with included setup fee. Enjoy 12 months of predictable, high-performance compute and AI access.
-            </p>
+        <section id="plans" className="scroll-mt-24 space-y-6" aria-labelledby="plans-title">
+          <div className="space-y-2">
+            <h2 id="plans-title" className="text-3xl font-black tracking-tight text-[var(--heading)] sm:text-4xl">Cloud subscriptions</h2>
+            <p className="text-[var(--muted)]">Choose your compute and model access. The first charge includes a one-time setup fee.</p>
           </div>
-
-          <div className="grid gap-4 sm:gap-6 md:gap-8 md:grid-cols-2 lg:grid-cols-3 items-stretch">
-            {tierOrder.map((tierKey, index) => {
-              const plan = SUBSCRIPTION_TIERS[tierKey];
+          <div className="grid gap-5 md:grid-cols-3">
+            {tierOrder.map((tierKey) => {
+              const starter = tierKey === "base";
+              const plan = getPlan(tierKey, starter ? starterBilling : undefined);
               const Icon = tierIcons[tierKey];
-              const badge = tierBadges[tierKey];
-              const isHighlighted = plan.highlight;
-
               return (
-                <AnimatedDiv
-                  key={tierKey}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: index * 0.1 }}
-                  className="flex"
-                >
-                  <Card
-                    hover={!isHighlighted}
-                    className={
-                      "relative flex w-full flex-col justify-between p-7 md:p-9 " +
-                      (isHighlighted
-                        ? "glass-surface-strong border-2 !border-[var(--accent)] shadow-[8px_8px_0_var(--accent)] md:-translate-y-2"
-                        : "glass-surface")
-                    }
-                  >
-                    {/* Highlight Ribbon */}
-                    {isHighlighted && (
-                      <div className="absolute -top-3.5 right-6 rounded-md border border-[var(--border)] bg-[var(--accent)] px-3.5 py-1 text-[11px] font-black uppercase tracking-wider !text-white shadow-[var(--shadow-soft)]">
-                        ★ MOST POPULAR
-                      </div>
-                    )}
-
-                    <div>
-                      {/* Header */}
-                      <div className="mb-6 flex items-center gap-3.5">
-                        <div
-                          className={`flex h-13 w-13 items-center justify-center rounded-xl border-2 border-[var(--border)] ${badge.color} shadow-[var(--shadow-soft)]`}
-                        >
-                          <Icon className={badge.text} size={24} />
-                        </div>
-                        <div>
-                          <span className="font-code-brand text-xs font-black uppercase tracking-wider text-[var(--muted)]">
-                            {plan.name} Tier
-                          </span>
-                          <h3 className="text-2xl font-black text-[var(--heading)]">{plan.name}</h3>
-                        </div>
-                      </div>
-
-                      {/* Limited Time Offer for Starter */}
-                      {plan.originalMonthlyAmountINR && plan.offerEndDate && new Date(plan.offerEndDate) >= new Date() && (
-                        <div className="mb-5 rounded-xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-center shadow-sm">
-                          <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-amber-900 dark:text-amber-300">
-                            <Flame size={14} className="text-amber-600 dark:text-amber-400" />
-                            <span>Limited Promotional Launch</span>
-                          </div>
-                          <p className="mt-1.5 text-xs font-bold text-amber-950 dark:text-amber-100">
-                            Original: <span className="line-through decoration-amber-600 font-semibold">₹{plan.originalMonthlyAmountINR.toLocaleString("en-IN")}/mo + ₹{plan.originalSetupFeeINR.toLocaleString("en-IN")} setup</span>
-                          </p>
-                          <p className="mt-1 text-[11px] font-black text-amber-800 dark:text-amber-300">Valid until 24 September 2026</p>
-                        </div>
-                      )}
-
-                      {/* Pricing Display */}
-                      <div className="mb-6 rounded-xl border-2 border-[var(--border-soft)] bg-[var(--surface-muted)] p-4">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-sm font-black text-[var(--muted)]">INR</span>
-                          <span className="text-4xl font-black tracking-tight text-[var(--heading)] md:text-5xl">
-                            ₹{plan.monthlyAmountINR.toLocaleString("en-IN")}
-                          </span>
-                          <span className="text-sm font-bold text-[var(--muted)]">{plan.billingPeriodDays ? "/ " + plan.billingPeriodDays + " days" : "/ month"}</span>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between border-t border-[var(--border-soft)] pt-2 text-xs font-bold text-[var(--foreground)]">
-                          <span>One-time Setup Fee</span>
-                          <span className="font-black text-[var(--heading)]">₹{plan.setupFeeINR.toLocaleString("en-IN")}</span>
-                        </div>
-                      </div>
-
-                      {/* Compute Allocation Pill */}
-                      <div className="mb-6 flex items-center gap-2 rounded-lg border-2 border-primary/30 bg-primary/10 px-3.5 py-2.5 text-xs font-black text-primary">
-                        <Clock size={16} />
-                        <span>{plan.computeHours.total} Compute Hours Included / {plan.billingPeriodDays ? plan.billingPeriodDays + " Days" : "Month"}</span>
-                      </div>
-
-                      {/* Features List */}
-                      <div className="space-y-3 mb-8">
-                        <p className="font-code-brand text-xs font-black uppercase tracking-wider text-[var(--muted)]">
-                          Included Capabilities
-                        </p>
-                        <ul className="space-y-2.5">
-                          {plan.features.map((feature) => (
-                            <li key={feature} className="flex items-start gap-2.5 text-sm text-[var(--foreground)] font-medium">
-                              <CheckCircle size={16} className="mt-0.5 flex-shrink-0 text-primary" />
-                              <span className="leading-snug">{feature}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    {/* Action Button */}
-                    <div className="pt-4 border-t-2 border-[var(--border-soft)]">
-                      <Button
-                        href={`/dev/cloud/checkout?tier=${tierKey}`}
-                        variant={isHighlighted ? "primary" : "secondary"}
-                        size="large"
-                        className="w-full justify-between"
-                      >
-                        <span>Subscribe to {plan.name}</span>
-                        <ArrowRight size={18} />
-                      </Button>
-                      <p className="mt-2 text-center text-[11px] font-semibold text-[var(--muted)]">
-                        Secure Razorpay Checkout • Cancel or Pause Anytime
-                      </p>
-                    </div>
-                  </Card>
-                </AnimatedDiv>
+                <Card key={tierKey} hover={false} className="glass-surface-strong flex min-w-0 flex-col gap-5">
+                  <div className="flex items-center gap-3">
+                    <span className="glass-icon-plate flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                      <Icon size={22} className="text-primary" aria-hidden="true" />
+                    </span>
+                    <h3 id={starter ? "starter" : undefined} className="scroll-mt-24 text-2xl font-black tracking-tight text-[var(--heading)]">{plan.name}</h3>
+                  </div>
+                  {starter && <StarterBilling billing={starterBilling} onChange={setStarterBilling} />}
+                  <div className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-muted)] p-4" aria-live={starter ? "polite" : undefined}>
+                    <p><strong className="text-3xl font-black text-[var(--heading)]">₹{plan.monthlyAmountINR.toLocaleString("en-IN")}</strong><span className="ml-1 text-sm text-[var(--muted)]"> / {plan.billingLabel}</span></p>
+                    <p className="mt-1 text-sm text-[var(--muted)]">₹{plan.setupFeeINR.toLocaleString("en-IN")} one-time setup</p>
+                  </div>
+                  <ul className="flex-1 space-y-2.5">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2 text-sm text-[var(--foreground)]">
+                        <CheckCircle size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                  <Button href={`/dev/cloud/checkout?tier=${tierKey}&billing=${plan.billing}`} variant={starter ? "primary" : "secondary"} className="w-full justify-between">
+                    Choose {plan.name} <ArrowRight size={17} aria-hidden="true" />
+                  </Button>
+                </Card>
               );
             })}
           </div>
         </section>
 
         {/* Feature Comparison Matrix */}
-        <section className="glass-surface-strong rounded-2xl p-6 md:p-10 space-y-6">
+        <section className="glass-surface-strong rounded-[28px] p-5 sm:p-8 md:p-10 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[var(--border-soft)] pb-6">
             <div>
               <div className="glass-chip-strong mb-2 inline-flex items-center gap-2 rounded-xl px-3.5 py-1 text-xs font-black uppercase text-primary">
@@ -579,7 +411,7 @@ export default function CloudPage() {
                     <tr className="border-t-2 border-[var(--border)] font-bold">
                       <td className="py-5 pr-6 text-sm text-[var(--heading)] font-black">Action</td>
                       <td className="py-5 px-4 text-center">
-                        <Button href="/dev/cloud/checkout?tier=base" variant="secondary" size="small" className="min-w-[140px]">
+                        <Button href={`/dev/cloud/checkout?tier=base&billing=${starterBilling}`} variant="secondary" size="small" className="min-w-[140px]">
                           Select Starter
                         </Button>
                       </td>
@@ -601,13 +433,13 @@ export default function CloudPage() {
               {/* Mobile Card View */}
               <div className="md:hidden space-y-6">
                 {comparisonFeatures.map((item, idx) => (
-                  <div key={idx} className="glass-surface-strong rounded-2xl p-5 border-2 border-[var(--border)] shadow-[var(--shadow-soft)]">
+                  <div key={idx} className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-muted)] p-3 sm:p-5">
                     <div className="mb-4 pb-4 border-b-2 border-[var(--border)]">
                       <p className="font-black text-[var(--heading)] text-base">{item.name}</p>
                       <p className="text-sm text-[var(--muted)] font-medium mt-1">{item.desc}</p>
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="text-center p-3">
+                    <div className="grid grid-cols-3 gap-1 break-words sm:gap-3">
+                      <div className="min-w-0 p-1 text-center sm:p-3">
                         <p className="text-xs font-black text-[var(--heading)] mb-2">Starter</p>
                         <div className="text-sm font-bold text-[var(--foreground)]">
                           {typeof item.base === "boolean" ? (
@@ -621,7 +453,7 @@ export default function CloudPage() {
                           )}
                         </div>
                       </div>
-                      <div className="text-center p-3 bg-[var(--surface-muted)] rounded-xl">
+                      <div className="min-w-0 p-1 text-center sm:p-3 bg-[var(--surface-muted)] rounded-xl">
                         <p className="text-xs font-black text-[var(--accent)] mb-2">Pro</p>
                         <div className="text-sm font-bold text-[var(--heading)]">
                           {typeof item.medium === "boolean" ? (
@@ -635,7 +467,7 @@ export default function CloudPage() {
                           )}
                         </div>
                       </div>
-                      <div className="text-center p-3">
+                      <div className="min-w-0 p-1 text-center sm:p-3">
                         <p className="text-xs font-black text-[var(--heading)] mb-2">Enterprise</p>
                         <div className="text-sm font-bold text-[var(--heading)]">
                           {typeof item.highest === "boolean" ? (
@@ -654,14 +486,14 @@ export default function CloudPage() {
                 ))}
                 <div className="glass-surface-strong rounded-2xl p-5 border-2 border-[var(--border)] shadow-[var(--shadow-soft)] mt-6">
                   <p className="text-sm font-black text-[var(--heading)] mb-4">Select Your Plan</p>
-                  <div className="grid grid-cols-3 gap-3">
-                    <Button href="/dev/cloud/checkout?tier=base" variant="secondary" size="small" className="w-full py-3">
+                  <div className="grid grid-cols-3 gap-1 break-words sm:gap-3">
+                    <Button href={`/dev/cloud/checkout?tier=base&billing=${starterBilling}`} variant="secondary" size="small" className="w-full !px-1 py-3 text-xs">
                       Starter
                     </Button>
-                    <Button href="/dev/cloud/checkout?tier=medium" variant="primary" size="small" className="w-full py-3">
+                    <Button href="/dev/cloud/checkout?tier=medium" variant="primary" size="small" className="w-full !px-1 py-3 text-xs">
                       Pro
                     </Button>
-                    <Button href="/dev/cloud/checkout?tier=highest" variant="secondary" size="small" className="w-full py-3">
+                    <Button href="/dev/cloud/checkout?tier=highest" variant="secondary" size="small" className="w-full !px-1 py-3 text-xs">
                       Enterprise
                     </Button>
                   </div>
@@ -672,7 +504,7 @@ export default function CloudPage() {
         </section>
 
         {/* AI Models & Ecosystem Showcase */}
-        <section className="glass-surface-strong rounded-2xl p-6 md:p-10 space-y-6">
+        <section className="glass-surface-strong rounded-[28px] p-5 sm:p-8 md:p-10 space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <span className="font-code-brand text-xs font-black uppercase tracking-wider text-primary">
               Pre-Configured Integrations
@@ -709,7 +541,7 @@ export default function CloudPage() {
         </section>
 
         {/* Rent Services Section */}
-        <section id="rent-services" className="scroll-mt-24 glass-surface-strong rounded-2xl p-6 md:p-10 space-y-8">
+        <section id="rent-services" className="scroll-mt-24 glass-surface-strong rounded-[28px] p-5 sm:p-8 md:p-10 space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <div className="glass-chip-strong inline-flex items-center gap-2 rounded-xl px-4 py-1.5 text-xs font-black uppercase text-primary">
               <Server size={14} />
@@ -934,7 +766,7 @@ export default function CloudPage() {
         </section>
 
         {/* How It Works */}
-        <section className="glass-surface-strong rounded-2xl px-6 py-10 md:px-12 md:py-14 space-y-8">
+        <section className="glass-surface-strong rounded-[28px] px-5 py-8 md:px-12 md:py-14 space-y-8">
           <div className="flex items-center justify-between">
             <div>
               <span className="font-code-brand text-xs font-black uppercase tracking-wider text-primary">
@@ -956,7 +788,7 @@ export default function CloudPage() {
               {
                 step: "02",
                 title: "Activate via Razorpay",
-                desc: "Complete one-time setup and activate monthly billing via secure card, UPI, or NetBanking. Instant confirmation.",
+                desc: "Complete one-time setup and authorize billing for your selected period through Razorpay.",
               },
               {
                 step: "03",
@@ -976,7 +808,7 @@ export default function CloudPage() {
         </section>
 
         {/* Frequently Asked Questions Section */}
-        <section id="cloud-faq" className="scroll-mt-24 glass-surface-strong rounded-2xl p-4 sm:p-6 md:p-8 lg:p-10 space-y-6 sm:space-y-8">
+        <section id="cloud-faq" className="scroll-mt-24 glass-surface-strong rounded-[28px] p-4 sm:p-6 md:p-8 lg:p-10 space-y-6 sm:space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <div className="glass-chip-strong inline-flex items-center gap-2 rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-black uppercase text-primary">
               <HelpCircle size={14} className="sm:hidden" />
@@ -1054,7 +886,7 @@ export default function CloudPage() {
         </section>
 
         {/* Dashboard & Inquiry CTA */}
-        <section className="glass-surface-strong rounded-2xl px-6 py-10 text-center md:px-12 md:py-14 space-y-6">
+        <section className="glass-surface-strong rounded-[28px] px-5 py-8 text-center md:px-12 md:py-14 space-y-6">
           <div className="glass-icon-plate mx-auto flex h-14 w-14 items-center justify-center rounded-2xl">
             <Terminal size={24} className="text-primary" />
           </div>

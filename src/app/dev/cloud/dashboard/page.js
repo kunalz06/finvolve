@@ -19,7 +19,7 @@ import {
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { apiUrl } from "@/lib/api";
-import { SUBSCRIPTION_TIERS } from "@/lib/server/subscription-plans";
+import { billingLabel, getPlan, STARTER_BILLING_OPTIONS, VALID_TIERS } from "@/lib/server/subscription-plans";
 
 const statusColors = {
     active: "text-emerald-600 bg-emerald-50/85 border-emerald-200",
@@ -111,9 +111,9 @@ export default function DashboardPage() {
         }
     };
 
-    const handleChangeTier = async (newTier) => {
+    const handleChangeTier = async (plan) => {
         if (!subscription || actionLoading) return;
-        setActionLoading(`tier_${newTier}`);
+        setActionLoading(plan.key);
         setActionMessage(null);
         setError("");
 
@@ -124,7 +124,9 @@ export default function DashboardPage() {
                 body: JSON.stringify({
                     email: email.trim(),
                     currentSubscriptionId: subscription.subscriptionId,
-                    newTier,
+                    newTier: plan.id,
+                    newBilling: plan.billing,
+                    quotedAmount: plan.monthlyAmountINR,
                 }),
             });
             const data = await res.json();
@@ -140,10 +142,11 @@ export default function DashboardPage() {
         }
     };
 
-    const planConfig = subscription ? SUBSCRIPTION_TIERS[subscription.tier] : null;
+    const planConfig = subscription ? getPlan(subscription.tier, subscription.billing) : null;
     const isActive = subscription?.status === "active";
     const isPaused = subscription?.status === "paused";
-    const otherTiers = Object.keys(SUBSCRIPTION_TIERS).filter((t) => t !== subscription?.tier);
+    const otherPlans = VALID_TIERS.filter((tier) => tier !== subscription?.tier).flatMap((tier) =>
+        tier === "base" ? STARTER_BILLING_OPTIONS.map(({ id }) => getPlan(tier, id)) : [getPlan(tier)]);
 
     return (
         <div className="min-h-screen px-6 py-12">
@@ -240,9 +243,9 @@ export default function DashboardPage() {
                                     <h3 className="mb-6 text-lg font-bold text-slate-950">Billing Details</h3>
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm text-slate-600">Monthly Amount</span>
+                                            <span className="text-sm text-slate-600">Recurring fee</span>
                                             <span className="font-bold text-slate-950">
-                                                INR {subscription.monthlyAmount?.toLocaleString("en-IN")}
+                                                INR {subscription.monthlyAmount?.toLocaleString("en-IN")} / {billingLabel(subscription.tier, subscription.billing)}
                                             </span>
                                         </div>
                                         <div className="flex items-center justify-between">
@@ -419,19 +422,18 @@ export default function DashboardPage() {
                                             <div className="rounded-xl bg-blue-50/85 border border-blue-200 p-4 text-sm text-blue-700">
                                                 Your new plan will start at the beginning of the next billing cycle. Current benefits continue until then.
                                             </div>
-                                            {otherTiers.map((tierKey) => {
-                                                const tp = SUBSCRIPTION_TIERS[tierKey];
-                                                const isLoading = actionLoading === `tier_${tierKey}`;
+                                            {otherPlans.map((tp) => {
+                                                const isLoading = actionLoading === tp.key;
                                                 return (
-                                                    <div key={tierKey} className="flex items-center justify-between rounded-xl border border-[var(--border)] p-4">
+                                                    <div key={tp.key} className="flex items-center justify-between rounded-xl border border-[var(--border)] p-4">
                                                         <div>
                                                             <p className="font-bold text-slate-950">{tp.name}</p>
-                                                            <p className="text-sm text-slate-500">INR {tp.monthlyAmountINR.toLocaleString("en-IN")}/mo · {tp.computeHours.total} hrs compute</p>
+                                                            <p className="text-sm text-slate-500">INR {tp.monthlyAmountINR.toLocaleString("en-IN")} / {tp.billingLabel} · {tp.computeHours.total} hrs compute</p>
                                                         </div>
                                                         <Button
-                                                            onClick={() => handleChangeTier(tierKey)}
+                                                            onClick={() => handleChangeTier(tp)}
                                                             variant="secondary"
-                                                            disabled={isLoading}
+                                                            disabled={Boolean(actionLoading)}
                                                             className="shrink-0"
                                                         >
                                                             {isLoading ? <Loader2 size={16} className="animate-spin" /> : <><ArrowRight size={16} /> Switch</>}

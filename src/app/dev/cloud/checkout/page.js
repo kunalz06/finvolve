@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -14,7 +14,9 @@ import {
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { apiUrl } from "@/lib/api";
-import { SUBSCRIPTION_TIERS, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { BILLING_OPTIONS, getPlan, SUBSCRIPTION_TOTAL_CYCLES, VALID_TIERS } from "@/lib/server/subscription-plans";
+
+import StarterBilling from "@/components/cloud/StarterBilling";
 
 function loadRazorpayScript() {
     return new Promise((resolve) => {
@@ -32,8 +34,11 @@ function loadRazorpayScript() {
 
 function CheckoutContent() {
     const searchParams = useSearchParams();
-    const tier = useMemo(() => searchParams.get("tier") || "", [searchParams]);
-    const plan = SUBSCRIPTION_TIERS[tier];
+    const tier = searchParams.get("tier") || "";
+    const selectedBilling = searchParams.get("billing");
+    const [billing, setBilling] = useState(BILLING_OPTIONS.includes(selectedBilling) ? selectedBilling : "15-days");
+    const plan = getPlan(tier, tier === "base" ? billing : undefined);
+    const firstCharge = plan && plan.monthlyAmountINR + plan.setupFeeINR;
 
     const [formData, setFormData] = useState({
         name: "",
@@ -71,7 +76,7 @@ function CheckoutContent() {
             const res = await fetch(apiUrl("/dev/api/subscription/create"), {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ tier, ...formData }),
+                body: JSON.stringify({ tier, billing: plan.billing, quotedFirstCharge: firstCharge * 100, ...formData }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Unable to create subscription.");
@@ -82,7 +87,7 @@ function CheckoutContent() {
                 key: data.checkoutKey,
                 subscription_id: data.subscriptionId,
                 name: "DEV Infinity Cloud",
-                description: `${data.planName} — Monthly Subscription`,
+                description: `${data.planName} · every ${data.billingLabel}`,
                 prefill: {
                     name: formData.name,
                     email: formData.email,
@@ -121,8 +126,8 @@ function CheckoutContent() {
                 <div className="container max-w-2xl text-center">
                     <Card hover={false} className="glass-surface-strong">
                         <AlertCircle className="mx-auto mb-4 text-amber-500" size={40} />
-                        <h2 className="mb-3 text-2xl font-bold text-slate-950">Invalid Plan</h2>
-                        <p className="mb-6 text-slate-600">The plan you selected does not exist. Please choose a valid plan.</p>
+                        <h2 className="mb-3 text-2xl font-bold text-[var(--heading)]">Invalid Plan</h2>
+                        <p className="mb-6 text-[var(--muted)]">The plan you selected does not exist. Please choose a valid plan.</p>
                         <Button href="/dev/cloud" variant="primary">View Plans</Button>
                     </Card>
                 </div>
@@ -138,12 +143,12 @@ function CheckoutContent() {
                         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100/90">
                             <CheckCircle className="text-emerald-600" size={40} />
                         </div>
-                        <h2 className="mb-4 text-2xl font-bold text-slate-950">Subscription Activated!</h2>
-                        <p className="mb-2 text-slate-600">
+                        <h2 className="mb-4 text-2xl font-bold text-[var(--heading)]">Subscription Activated!</h2>
+                        <p className="mb-2 text-[var(--muted)]">
                             Your <strong>{plan.name}</strong> subscription is now active.
                         </p>
-                        <p className="mb-8 text-sm text-slate-500">
-                            First charge: INR {(plan.monthlyAmountINR + plan.setupFeeINR).toLocaleString("en-IN")} (includes setup fee).
+                        <p className="mb-8 text-sm text-[var(--muted)]">
+                            First charge: INR {firstCharge.toLocaleString("en-IN")} (includes setup fee).
                             You can access your dashboard to track usage.
                             {subscriptionId && (
                                 <span className="block mt-2 text-xs text-slate-400">
@@ -164,7 +169,7 @@ function CheckoutContent() {
     return (
         <div className="min-h-screen px-6 py-12">
             <div className="container">
-                <Link href="/dev/cloud" className="mb-8 inline-flex items-center text-sm font-medium text-slate-500 transition-colors hover:text-primary">
+                <Link href="/dev/cloud" className="mb-8 inline-flex items-center text-sm font-medium text-[var(--muted)] transition-colors hover:text-primary">
                     <ChevronLeft size={16} className="mr-1" />
                     Back to Plans
                 </Link>
@@ -175,20 +180,28 @@ function CheckoutContent() {
                             <CreditCard size={16} className="text-primary" />
                             <span className="text-sm font-medium text-primary">CHECKOUT</span>
                         </div>
-                        <h1 className="mb-2 text-3xl font-bold text-slate-950 md:text-4xl">
+                        <h1 className="mb-2 text-3xl font-bold text-[var(--heading)] md:text-4xl">
                             Subscribe to {plan.name}
                         </h1>
-                        <p className="text-lg text-slate-600">Complete your details to activate the subscription.</p>
+                        <p className="text-lg text-[var(--muted)]">Complete your details to activate the subscription.</p>
                     </div>
 
                     <div className="grid gap-8 lg:grid-cols-3">
                         {/* Form */}
                         <div className="lg:col-span-2">
                             <Card hover={false} className="glass-surface-strong">
-                                <h2 className="mb-6 text-xl font-bold text-slate-950">Your Details</h2>
+                                <h2 className="mb-6 text-xl font-bold text-[var(--heading)]">Your Details</h2>
                                 <form onSubmit={handleSubmit} className="space-y-6">
+                                    {tier === "base" && (
+                                        <StarterBilling billing={billing} disabled={status === "processing"} onChange={(value) => {
+                                            setBilling(value);
+                                            setTermsAccepted(false);
+                                            setErrorMessage("");
+                                            setStatus("idle");
+                                        }} />
+                                    )}
                                     <div>
-                                        <label htmlFor="name" className="mb-2 block text-sm font-medium text-slate-700">Full Name</label>
+                                        <label htmlFor="name" className="mb-2 block text-sm font-medium text-[var(--foreground)]">Full Name</label>
                                         <input
                                             type="text"
                                             id="name"
@@ -197,13 +210,13 @@ function CheckoutContent() {
                                             onChange={handleChange}
                                             required
                                             placeholder="Your Name"
-                                            className="w-full rounded-[22px] px-4 py-3 text-slate-900"
+                                            className="w-full rounded-[22px] px-4 py-3 text-[var(--heading)]"
                                         />
                                     </div>
 
                                     <div className="grid gap-6 md:grid-cols-2">
                                         <div>
-                                            <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">Email Address</label>
+                                            <label htmlFor="email" className="mb-2 block text-sm font-medium text-[var(--foreground)]">Email Address</label>
                                             <input
                                                 type="email"
                                                 id="email"
@@ -212,11 +225,11 @@ function CheckoutContent() {
                                                 onChange={handleChange}
                                                 required
                                                 placeholder="your@email.com"
-                                                className="w-full rounded-[22px] px-4 py-3 text-slate-900"
+                                                className="w-full rounded-[22px] px-4 py-3 text-[var(--heading)]"
                                             />
                                         </div>
                                         <div>
-                                            <label htmlFor="phone" className="mb-2 block text-sm font-medium text-slate-700">Phone Number</label>
+                                            <label htmlFor="phone" className="mb-2 block text-sm font-medium text-[var(--foreground)]">Phone Number</label>
                                             <input
                                                 type="tel"
                                                 id="phone"
@@ -225,7 +238,7 @@ function CheckoutContent() {
                                                 onChange={handleChange}
                                                 required
                                                 placeholder="+91..."
-                                                className="w-full rounded-[22px] px-4 py-3 text-slate-900"
+                                                className="w-full rounded-[22px] px-4 py-3 text-[var(--heading)]"
                                             />
                                         </div>
                                     </div>
@@ -273,38 +286,38 @@ function CheckoutContent() {
                         {/* Order Summary */}
                         <div className="lg:col-span-1">
                             <Card hover={false} className="glass-surface sticky top-24">
-                                <h3 className="mb-6 text-lg font-bold text-slate-950">Order Summary</h3>
+                                <h3 className="mb-6 text-lg font-bold text-[var(--heading)]">Order Summary</h3>
 
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm text-slate-600">Plan</span>
-                                        <span className="font-bold text-slate-950">{plan.name}</span>
+                                        <span className="text-sm text-[var(--muted)]">Plan</span>
+                                        <span className="font-bold text-[var(--heading)]">{plan.name}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm text-slate-600">Monthly Fee</span>
-                                        <span className="font-bold text-slate-950">INR {plan.monthlyAmountINR.toLocaleString("en-IN")}</span>
+                                        <span className="text-sm text-[var(--muted)]">Recurring fee</span>
+                                        <span className="font-bold text-[var(--heading)]">INR {plan.monthlyAmountINR.toLocaleString("en-IN")} / {plan.billingLabel}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm text-slate-600">Setup Fee (one-time)</span>
-                                        <span className="font-bold text-slate-950">INR {plan.setupFeeINR.toLocaleString("en-IN")}</span>
+                                        <span className="text-sm text-[var(--muted)]">Setup Fee (one-time)</span>
+                                        <span className="font-bold text-[var(--heading)]">INR {plan.setupFeeINR.toLocaleString("en-IN")}</span>
                                     </div>
 
                                     <div className="border-t-2 border-[var(--border-soft)] pt-4">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm font-bold text-slate-700">First Charge</span>
-                                            <span className="text-xl font-black text-slate-950">
-                                                INR {(plan.monthlyAmountINR + plan.setupFeeINR).toLocaleString("en-IN")}
+                                            <span className="text-sm font-bold text-[var(--foreground)]">First Charge</span>
+                                            <span className="text-xl font-black text-[var(--heading)]">
+                                                INR {firstCharge.toLocaleString("en-IN")}
                                             </span>
                                         </div>
-                                        <p className="mt-1 text-xs text-slate-500">Includes first month + setup fee</p>
+                                        <p className="mt-1 text-xs text-[var(--muted)]">Includes the first billing period and setup fee</p>
                                     </div>
                                 </div>
 
                                 <div className="mt-6 space-y-3">
-                                    <h4 className="text-sm font-bold text-slate-950">What You Get</h4>
+                                    <h4 className="text-sm font-bold text-[var(--heading)]">What You Get</h4>
                                     <ul className="space-y-2">
                                         {plan.features.slice(0, 4).map((f) => (
-                                            <li key={f} className="flex items-start gap-2 text-xs text-slate-600">
+                                            <li key={f} className="flex items-start gap-2 text-xs text-[var(--muted)]">
                                                 <CheckCircle size={14} className="mt-0.5 flex-shrink-0 text-primary" />
                                                 {f}
                                             </li>
@@ -314,8 +327,8 @@ function CheckoutContent() {
 
                                 <div className="mt-6 flex items-start gap-2 rounded-xl bg-[var(--primary-soft)] p-3">
                                     <Info size={16} className="mt-0.5 flex-shrink-0 text-primary" />
-                                    <p className="text-xs text-slate-600">
-                                        Subscription auto-renews monthly for 12 cycles. You can cancel anytime from your Razorpay dashboard.
+                                    <p className="text-xs text-[var(--muted)]">
+                                        Auto-renews every {plan.billingLabel} for up to {SUBSCRIPTION_TOTAL_CYCLES} cycles. Manage cancellation from the Cloud Dashboard.
                                     </p>
                                 </div>
                             </Card>
@@ -335,7 +348,7 @@ export default function CheckoutPage() {
                     <div className="container max-w-2xl">
                         <Card hover={false} className="glass-surface-strong p-8 text-center">
                             <Loader2 className="mx-auto mb-4 animate-spin text-primary" size={28} />
-                            <p className="text-sm text-slate-600">Loading checkout...</p>
+                            <p className="text-sm text-[var(--muted)]">Loading checkout...</p>
                         </Card>
                     </div>
                 </div>

@@ -1,11 +1,17 @@
 "use client";
 
 import { AnimatedDiv } from "@/components/ui/Animated";
-import { ExternalLink, Rocket, Target, Users, Zap } from "lucide-react";
+import { ArrowRight, BrainCircuit, Cloud, ExternalLink, GraduationCap, Rocket, Sparkles, Target, Users, Workflow, Zap } from "lucide-react";
 import { FaFigma, FaNodeJs, FaReact, FaSwift } from "react-icons/fa";
 import { SiFirebase, SiFlutter, SiKotlin, SiNextdotjs, SiPostgresql, SiSupabase, SiTailwindcss } from "react-icons/si";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
+
+const serviceAreas = [
+  { icon: BrainCircuit, title: "Machine learning", text: "Forecast demand, detect anomalies, and classify documents with models evaluated against your real data.", href: "/dev/services#machine-learning" },
+  { icon: Workflow, title: "Workflow automation", text: "Connect the tools your team already uses and automate intake, approvals, and reporting.", href: "/dev/services#automation" },
+  { icon: Sparkles, title: "Custom LLM development", text: "Build knowledge assistants, adapt open-weight models, and evaluate them for your workflows.", href: "/dev/services#llm-development" },
+];
 
 export default function About() {
   return (
@@ -18,10 +24,10 @@ export default function About() {
                 <span className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">About Us</span>
               </div>
               <h1 className="mb-5 text-4xl font-black leading-[1.02] tracking-[-0.04em] text-[var(--heading)] md:text-5xl lg:text-6xl">
-                We build <span className="glass-text-gradient">digital products</span> that scale with confidence.
+                We build <span className="glass-text-gradient">AI and automation</span> for real workflows.
               </h1>
               <p className="mb-8 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
-                DEV♾️ is a modern engineering agency obsessed with speed, precision, and reliability. We help businesses ship high-quality products quickly without sacrificing craft.
+                DEV Infinity builds machine learning systems, workflow automation, custom language models, and the web, mobile, and enterprise software that bring them into everyday use.
               </p>
               <div className="flex flex-wrap gap-4">
                 <Button href="/dev/contact" variant="primary" size="large">Get in Touch</Button>
@@ -29,17 +35,38 @@ export default function About() {
               </div>
             </AnimatedDiv>
 
-            <AnimatedDiv initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.2 }}>
-              <div className="relative mx-auto aspect-square max-w-md">
-                <div className="glass-chip absolute inset-0 rotate-3 rounded-2xl" />
-                <div className="brand-gradient relative flex h-full items-center justify-center rounded-[26px] border border-white/15 p-8 text-center text-white shadow-[var(--shadow-color)]">
-                  <div>
-                    <div className="mb-2 text-7xl font-bold">50+</div>
-                    <div className="text-lg text-white/80">Projects Delivered</div>
-                  </div>
-                </div>
+            <AnimatedDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.1 }}>
+              <div className="grid gap-4">
+                <Card hover={false} className="glass-surface-strong space-y-3">
+                  <Cloud className="text-primary" size={24} aria-hidden="true" />
+                  <h2 className="text-xl font-black text-[var(--heading)]">DEV Infinity Cloud</h2>
+                  <p className="text-sm leading-6 text-[var(--muted)]">Managed compute, hourly rentals, and model APIs for application and AI workloads.</p>
+                  <Button href="/dev/cloud" size="small" variant="secondary">Explore Cloud <ArrowRight size={15} aria-hidden="true" /></Button>
+                </Card>
+                <Card hover={false} className="glass-surface-strong space-y-3">
+                  <GraduationCap className="text-primary" size={24} aria-hidden="true" />
+                  <h2 className="text-xl font-black text-[var(--heading)]">Professional technology training</h2>
+                  <p className="text-sm leading-6 text-[var(--muted)]">A four-week program in machine learning, cybersecurity, and the software stack.</p>
+                  <Button href="/dev/course" size="small" variant="secondary">View the course <ArrowRight size={15} aria-hidden="true" /></Button>
+                </Card>
               </div>
             </AnimatedDiv>
+          </div>
+        </section>
+
+        <section className="space-y-5" aria-labelledby="service-areas">
+          <h2 id="service-areas" className="text-3xl font-black tracking-tight text-[var(--heading)]">What we build</h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            {serviceAreas.map(({ icon: Icon, title, text, href }) => (
+              <Card key={title} hover={false} className="flex flex-col items-start gap-3">
+                <span className="glass-icon-plate flex h-11 w-11 items-center justify-center rounded-xl">
+                  <Icon className="text-primary" size={22} aria-hidden="true" />
+                </span>
+                <h3 className="text-xl font-black text-[var(--heading)]">{title}</h3>
+                <p className="flex-1 leading-7 text-[var(--muted)]">{text}</p>
+                <Button href={href} variant="secondary" size="small">Explore {title.toLowerCase()} <ArrowRight size={15} aria-hidden="true" /></Button>
+              </Card>
+            ))}
           </div>
         </section>
 
@@ -52,10 +79,10 @@ export default function About() {
               <h2 className="text-3xl font-black text-[var(--heading)]">Our Mission</h2>
             </div>
             <p className="text-lg leading-8 text-[var(--muted)]">
-              At DEV♾️, our mission is to fuel businesses with high-performance technology. We do not just follow best practices, we push for sharper execution and better product clarity.
+              We help teams use their data and automate time-consuming work. We define a measurable goal, test against representative data, and plan for monitoring after deployment.
             </p>
             <p className="leading-7 text-[var(--muted)]">
-              Whether it is a mobile app that keeps teams connected or a robust platform that runs operations, we bring the engineering depth to deliver reliable outcomes.
+              Our product engineering work also includes web and mobile apps, SaaS platforms, backend systems, and security hardening.
             </p>
           </div>
 
