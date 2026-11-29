@@ -72,6 +72,7 @@ export async function GET(request) {
             tier: data.tier,
             status: data.status,
             monthlyAmount: data.monthlyAmount,
+            billing: data.billing || null,
             setupFee: data.setupFee,
             cycleCount: data.cycleCount || 0,
             currentPeriodStart: data.currentPeriodStart

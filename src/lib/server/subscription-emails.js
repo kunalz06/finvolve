@@ -20,7 +20,7 @@ export const tierNames = {
 
 const subjectByAction = {
     activated: "🚀 Your DEV Infinity Cloud subscription is now active!",
-    charged: "🧾 DEV Infinity Cloud — Monthly billing receipt",
+    charged: "🧾 DEV Infinity Cloud — Billing receipt",
     cancelled: "DEV Infinity Cloud — Subscription cancellation confirmed",
     paused: "⏸️ Your DEV Infinity Cloud subscription has been paused",
     resumed: "⚡ Your DEV Infinity Cloud subscription is now resumed",
@@ -182,7 +182,7 @@ function renderSubscriptionHtml({
                 <div style="margin:24px 0;padding:18px;background:#fffbeb;border-left:4px solid #f59e0b;border-radius:8px;">
                     <p style="margin:0 0 6px;font-size:14px;font-weight:800;color:#92400e;">What this means:</p>
                     <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#78350f;">
-                        <li>Your recurring monthly billing has been halted immediately.</li>
+                        <li>Your recurring billing has been halted immediately.</li>
                         <li>Compute runtime and API requests are temporarily placed on standby.</li>
                         <li>Your account data and workspace configurations are securely preserved.</li>
                         <li>You can click <strong>Resume</strong> anytime from your dashboard to reactivate instantly.</li>
@@ -245,7 +245,7 @@ function renderSubscriptionHtml({
                 <div style="margin:24px 0;padding:18px;background:#fef2f2;border-left:4px solid #ef4444;border-radius:8px;">
                     <p style="margin:0 0 6px;font-size:14px;font-weight:800;color:#991b1b;">Important Information:</p>
                     <ul style="margin:0;padding-left:20px;font-size:14px;line-height:1.7;color:#7f1d1d;">
-                        <li>You will retain compute and API access until the end of your current 30-day billing cycle.</li>
+                        <li>You will retain compute and API access until the end of your current billing cycle.</li>
                         <li>No additional recurring renewal payments will be charged to your payment method.</li>
                         <li>If you ever want to re-activate or switch to another plan, you can subscribe again anytime from our Cloud Portal.</li>
                     </ul>
@@ -256,7 +256,7 @@ function renderSubscriptionHtml({
         case "charged":
             specificContent = `
                 <p style="margin:0 0 18px;font-size:16px;line-height:1.75;color:#334155;">
-                    Hi <strong>${safeName}</strong>, your monthly renewal payment for <strong>${safePlan}</strong> has been successfully processed.
+                    Hi <strong>${safeName}</strong>, your renewal payment for <strong>${safePlan}</strong> has been successfully processed.
                 </p>
                 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#ffffff;border:2px solid #101820;border-radius:14px;overflow:hidden;box-shadow:4px 4px 0 #101820;">
@@ -300,7 +300,7 @@ function renderSubscriptionHtml({
                     </tr>
                     <tr>
                         <td style="padding:14px 18px;background:#f8fafc;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Effective Date</td>
-                        <td style="padding:14px 18px;background:#ffffff;font-size:14px;font-weight:600;color:#0f172a;">Next monthly billing cycle</td>
+                        <td style="padding:14px 18px;background:#ffffff;font-size:14px;font-weight:600;color:#0f172a;">Next billing cycle</td>
                     </tr>
                 </table>
 
@@ -427,7 +427,7 @@ export async function sendSubscriptionEmail({
         paused: `Your DEV Infinity Cloud subscription for ${planName} has been paused. Your billing is on hold and usage is frozen.`,
         resumed: `Your DEV Infinity Cloud subscription for ${planName} has been resumed. Your compute and API access are restored.`,
         cancelled: `Your DEV Infinity Cloud subscription for ${planName} has been cancelled. You have access until the end of your billing cycle.`,
-        charged: `Your monthly renewal payment for DEV Infinity Cloud (${planName}) was successful.`,
+        charged: `Your renewal payment for DEV Infinity Cloud (${planName}) was successful.`,
         tier_change: `Your DEV Infinity Cloud subscription will change from ${planName} to ${newPlanName} at your next billing cycle.`,
     };
 

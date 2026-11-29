@@ -4,6 +4,10 @@
  * Each entry: { texts (array, picked randomly), quickReplies, cards?, links? }
  */
 
+import { STARTER_BILLING_OPTIONS } from "../server/subscription-plans";
+
+const starterPricing = STARTER_BILLING_OPTIONS.map(({ label, amountINR }) => `₹${amountINR.toLocaleString("en-IN")} / ${label}`).join(" or ");
+
 // Helper: pick random from array
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -162,7 +166,7 @@ export const KNOWLEDGE = {
 
   location_office: {
     texts: [
-      "DEV Infinity operates as a distributed team, which keeps our costs low and our talent global.\n\n• **Reach us anytime** via email or phone\n• **Email:** devsoftwarestudios@gmail.com\n• **Phone:** +91 99079 58859\n• **Response time:** within 24 hours\n\nWe serve clients across India and internationally.",
+      "DEV Infinity operates as a distributed team, which keeps our costs low and our talent global.\n\n• **Reach us anytime** via email\n• **Email:** devsoftwarestudios@gmail.com\n• **Response time:** within 24 hours\n\nWe serve clients across India and internationally.",
     ],
     quickReplies: ["Contact Us", "Start a Project", "Our Services"],
   },
@@ -185,11 +189,11 @@ export const KNOWLEDGE = {
 
   cloud_plans: {
     texts: [
-      "DEV∞ Cloud gives you compute power + AI model access. We have 3 subscription tiers:\n\n• **Starter** — ₹200 / 15 days (300 compute hrs)\n• **Pro** — ₹12,900 / month (600 hrs + AI models)\n• **Enterprise** — ₹17,900 / month (1000 hrs + dedicated GPU + Claude)\n\nAll plans include open-source LLM access (Llama 3.3 70B). Pro and above get GPT-4o, Gemini, and more.",
+      `DEV∞ Cloud gives you compute power + AI model access. We have 3 subscription tiers:\n\n• **Starter** — ${starterPricing} (300 compute hrs per cycle)\n• **Pro** — ₹12,900 / month (600 hrs + AI models)\n• **Enterprise** — ₹17,900 / month (1000 hrs + dedicated GPU + Claude)\n\nAll plans include open-source LLM access (Llama 3.3 70B). Pro and above get GPT-4o, Gemini, and more.`,
     ],
     quickReplies: ["Starter Details", "Pro Plan", "Enterprise", "Rent Instead"],
     cards: [
-      { title: "Starter", desc: "₹200/15 days — 300 hrs compute", link: "/dev/cloud#starter", cta: "View" },
+      { title: "Starter", desc: starterPricing, link: "/dev/cloud#starter", cta: "View" },
       { title: "Pro", desc: "₹12,900/mo — 600 hrs + AI models", link: "/dev/cloud#pro", cta: "View" },
       { title: "Enterprise", desc: "₹17,900/mo — 1000 hrs + GPU", link: "/dev/cloud#enterprise", cta: "View" },
     ],
@@ -197,18 +201,18 @@ export const KNOWLEDGE = {
 
   cloud_pricing: {
     texts: [
-      "Here's a quick pricing overview:\n\n**Subscriptions:**\n• Starter — ₹200/15 days + ₹100 setup\n• Pro — ₹12,900/month + ₹1,000 setup\n• Enterprise — ₹17,900/month + ₹1,200 setup\n\n**Rentals (pay-per-use):**\n• ₹1 upfront (non-refundable)\n• ₹10 per actual compute hour (₹200/20 hours is reference pricing only)\n• Durations: 1, 3, 7, 15, or 30 days\n\n**Quick Start (priority service):**\n• ₹99 one-time — response under 48 hours",
+      `Here's a quick pricing overview:\n\n**Subscriptions:**\n• Starter — ${starterPricing} + ₹100 setup\n• Pro — ₹12,900/month + ₹1,000 setup\n• Enterprise — ₹17,900/month + ₹1,200 setup\n\n**Rentals (pay-per-use):**\n• ₹1 upfront (non-refundable)\n• ₹10 per actual compute hour (₹200/20 hours is reference pricing only)\n• Durations: 1, 3, 7, 15, or 30 days\n\n**Quick Start (priority service):**\n• ₹99 one-time — response under 48 hours`,
     ],
     quickReplies: ["View Cloud Plans", "Rent Cloud", "Start a Project"],
   },
 
   cloud_starter: {
     texts: [
-      "**Starter Plan** — ₹200 / 15 days + ₹100 one-time setup\n\n• 300 compute hours (split 150 + 150 per half-cycle)\n• Standard Cloud VM engine\n• Open-source LLM access (Llama 3.3 70B)\n• Basic metrics dashboard\n• Standard email support\n• 12 billing cycles (each 15 days)\n\nGreat for trying out the platform or light workloads. No OpenAI/Gemini access at this tier.",
+      `**Starter Plan** — ${starterPricing} + ₹100 one-time setup\n\n• 300 compute hours (split 150 + 150 per half-cycle)\n• Standard Cloud VM engine\n• Open-source LLM access (Llama 3.3 70B)\n• Basic metrics dashboard\n• Standard email support\n• Up to 12 billing cycles at your chosen interval\n\nGreat for trying out the platform or light workloads. No OpenAI/Gemini access at this tier.`,
     ],
     quickReplies: ["Upgrade to Pro", "Rent Instead", "Start a Project"],
     cards: [
-      { title: "Get Starter Plan", desc: "₹200/15 days — perfect for trying out", link: "/dev/cloud", cta: "Subscribe" },
+      { title: "Get Starter Plan", desc: starterPricing, link: "/dev/cloud", cta: "Subscribe" },
     ],
   },
 
@@ -254,7 +258,7 @@ export const KNOWLEDGE = {
 
   cloud_faq_compute: {
     texts: [
-      "**Compute hours** represent your dedicated execution runtime on our cloud infrastructure.\n\n• **Starter:** 300 hours split into two 150-hour halves per 15-day billing cycle\n• **Pro & Enterprise:** Unrestricted monthly pools that reset every 30 days\n\nYour usage is tracked in real-time on your cloud dashboard. Unused hours don't roll over.",
+      "**Compute hours** represent your dedicated execution runtime on our cloud infrastructure.\n\n• **Starter:** 300 hours split into two 150-hour halves per billing cycle\n• **Pro & Enterprise:** Unrestricted monthly pools that reset every 30 days\n\nYour usage is tracked in real-time on your cloud dashboard. Unused hours don't roll over.",
     ],
     quickReplies: ["Pause Subscription", "AI Model Access", "View Plans"],
   },
@@ -282,7 +286,7 @@ export const KNOWLEDGE = {
 
   cloud_faq_upgrade: {
     texts: [
-      "You can **upgrade or downgrade your plan anytime** from the Cloud Dashboard.\n\n• Changes are scheduled for your next renewal\n• **Starter:** changes take effect at the 15-day renewal\n• **Pro/Enterprise:** changes take effect at the monthly renewal\n• No penalty or extra fees for switching\n\nThe new pricing applies from the next billing cycle.",
+      "You can **upgrade or downgrade your plan anytime** from the Cloud Dashboard.\n\n• Changes are scheduled for your next renewal\n• **Starter:** changes take effect at the next 15-day or monthly renewal, depending on your billing period\n• **Pro/Enterprise:** changes take effect at the monthly renewal\n• No penalty or extra fees for switching\n\nThe new pricing applies from the next billing cycle.",
     ],
     quickReplies: ["View Plans", "Cloud Dashboard", "Contact Us"],
   },
@@ -319,7 +323,7 @@ export const KNOWLEDGE = {
 
   contact: {
     texts: [
-      "I can help you reach the team right here! I can collect your message and make sure it gets to the right person.\n\n**Or reach out directly:**\n• Email: devsoftwarestudios@gmail.com\n• Phone: +91 99079 58859\n• Response time: within 24 hours\n\nWant me to take a message for you?",
+      "I can help you reach the team right here! I can collect your message and make sure it gets to the right person.\n\n**Or reach out directly:**\n• Email: devsoftwarestudios@gmail.com\n• Response time: within 24 hours\n\nWant me to take a message for you?",
     ],
     quickReplies: ["Send a Message", "Start a Project", "Cloud Plans"],
   },

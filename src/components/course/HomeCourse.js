@@ -5,7 +5,7 @@ import { ArrowRight, GraduationCap } from "lucide-react";
 import Button from "@/components/ui/Button";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
 import {
-  COURSE_FEE, COURSE_START, COURSE_TITLE, INTERNSHIP_THRESHOLD, MODULES, PRINT_BOOKING_LABEL, REGISTRATION_DEADLINE, inr,
+  COURSE_FEE, COURSE_START, COURSE_TITLE, INTERNSHIP_THRESHOLD, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_LABEL, REGISTRATION_DEADLINE, inr,
 } from "@/lib/course.mjs";
 import styles from "../DevHome.module.css";
 
@@ -25,15 +25,18 @@ export default function HomeCourse() {
             <ul className={styles.modules} aria-label="Course modules">
               {MODULES.map(({ id, title }) => <li key={id}>{title}</li>)}
             </ul>
-            <p className={styles.courseDescription}>Four weeks of live classes, recordings, assignments, and practical projects, ending with a final exam. Digital study materials are included. Printed-copy bookings open on {PRINT_BOOKING_LABEL}.</p>
+            <p className={styles.courseDescription}>Four weeks of live classes, recordings, assignments, and practical projects, ending with a final exam. Digital study materials are included.</p>
             <dl className={styles.courseFacts}>
               <div><dt>Course fee</dt><dd>{inr(COURSE_FEE)}</dd></div>
               <div><dt>Registration deadline</dt><dd>{REGISTRATION_DEADLINE}</dd></div>
               <div><dt>Course starts</dt><dd>{COURSE_START}</dd></div>
+              <div><dt>Printed-copy bookings</dt><dd>{PRINT_BOOKING_LABEL}</dd></div>
             </dl>
+            <p className={styles.courseDescription}>Enrollment requires a government- or college-issued photo ID. GitHub and LinkedIn links are optional.</p>
             <p className={styles.courseDescription}>
-              Successfully complete the course to earn a certificate. After the course, selected students scoring <strong>above {INTERNSHIP_THRESHOLD}% overall</strong> will be offered a four-month online internship, with two months of unpaid training followed by two paid months.
+              Successfully complete the course to earn a certificate. After the course, selected students scoring <strong>above {INTERNSHIP_THRESHOLD}% overall</strong> will be offered a four-month online internship. {INTERNSHIP_STIPEND}
             </p>
+            <p className={styles.courseDescription}>{INTERNSHIP_WORK}</p>
           </>
         ) : <p className={styles.courseDescription}>Visit the course page for the program overview and student portal.</p>}
         <div className={styles.actions}>

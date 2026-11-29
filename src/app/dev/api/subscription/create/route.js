@@ -1,70 +1,22 @@
 import Razorpay from "razorpay";
 import { z } from "zod";
-import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
 import {
     getRazorpayServerCredentials,
 } from "@/lib/server/payments";
-import {
-    SUBSCRIPTION_TIERS,
-    VALID_TIERS,
-    SUBSCRIPTION_TOTAL_CYCLES,
-    getSetupFeePaise,
-} from "@/lib/server/subscription-plans";
+import { BILLING_OPTIONS, getCheckoutPlan, SUBSCRIPTION_TOTAL_CYCLES, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { ensureSubscriptionPlan } from "@/lib/server/subscription-razorpay";
 import { checkRateLimit, getRequestIp } from "@/lib/server/rate-limit";
 
 const payloadSchema = z.object({
     tier: z.enum(VALID_TIERS),
+    billing: z.enum(BILLING_OPTIONS).optional(),
+    quotedFirstCharge: z.number().int().positive().optional(),
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(255),
     phone: z.string().trim().min(7).max(32),
 });
-
-/**
- * Ensure a Razorpay Plan exists for the given tier.
- * Caches the plan_id in Firestore (config/subscription_plans/{tier}).
- */
-async function ensurePlanExists(razorpay, db, tier) {
-    const planConfig = SUBSCRIPTION_TIERS[tier];
-    const docRef = db.collection("config").doc(`plan_${tier}`);
-    const doc = await docRef.get();
-
-    // Validate cached plan matches current price
-    if (doc.exists && doc.data().razorpayPlanId) {
-        const cached = doc.data();
-        if (cached.monthlyAmount === planConfig.monthlyAmountINR) {
-            return cached.razorpayPlanId;
-        }
-    }
-
-    // Determine billing period
-    const periodDays = planConfig.billingPeriodDays;
-    const planParams = periodDays && periodDays < 30
-        ? { period: "daily", interval: periodDays }
-        : { period: "monthly", interval: 1 };
-
-    const plan = await razorpay.plans.create({
-        ...planParams,
-        item: {
-            name: planConfig.name,
-            amount: planConfig.monthlyAmountINR * 100,
-            currency: "INR",
-            description: planConfig.description,
-        },
-        notes: { tier, source: "dev_infinity_cloud" },
-    });
-
-    await docRef.set({
-        razorpayPlanId: plan.id,
-        tier,
-        monthlyAmount: planConfig.monthlyAmountINR,
-        setupFee: planConfig.setupFeeINR,
-        createdAt: FieldValue.serverTimestamp(),
-    });
-
-    return plan.id;
-}
 
 export function OPTIONS(request) {
     return corsPreflight(request);
@@ -96,8 +48,11 @@ export async function POST(request) {
             );
         }
 
-        const { tier, name, email, phone } = parsed.data;
-        const planConfig = SUBSCRIPTION_TIERS[tier];
+        const { tier, billing, quotedFirstCharge, name, email, phone } = parsed.data;
+        const planConfig = getCheckoutPlan(tier, billing, quotedFirstCharge);
+        if (!planConfig) {
+            return corsJson(request, { error: "Review the billing period and current price, then try again." }, { status: 400 });
+        }
 
         const { keyId, keySecret } = getRazorpayServerCredentials();
         const razorpay = new Razorpay({
@@ -139,10 +94,10 @@ export async function POST(request) {
         }
 
         // Ensure the Razorpay plan exists
-        const planId = await ensurePlanExists(razorpay, db, tier);
+        const planId = await ensureSubscriptionPlan(razorpay, db, planConfig);
 
         // Build addons for the one-time setup fee
-        const setupFeePaise = getSetupFeePaise(tier);
+        const setupFeePaise = planConfig.setupFeeINR * 100;
         const addons = setupFeePaise > 0
             ? [{
                   item: {
@@ -162,6 +117,8 @@ export async function POST(request) {
             addons,
             notes: {
                 tier,
+                billing: planConfig.billing,
+                recurringAmountINR: String(planConfig.monthlyAmountINR),
                 email,
                 name,
                 phone,
@@ -169,17 +126,16 @@ export async function POST(request) {
             },
         });
 
-        const firstChargeAmount =
-            planConfig.monthlyAmountINR * 100 + setupFeePaise;
-
         return corsJson(request, {
             subscriptionId: subscription.id,
             checkoutKey: keyId,
             tier,
             planName: planConfig.name,
+            billing: planConfig.billing,
+            billingLabel: planConfig.billingLabel,
             monthlyAmount: planConfig.monthlyAmountINR,
             setupFee: planConfig.setupFeeINR,
-            firstChargeAmount,
+            firstChargeAmount: planConfig.firstChargeAmount,
             currency: "INR",
         });
     } catch (error) {

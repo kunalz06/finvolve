@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import { STARTER_BILLING_OPTIONS, SUBSCRIPTION_TIERS, SUBSCRIPTION_TOTAL_CYCLES } from "@/lib/server/subscription-plans";
 import { SUPPORT_EMAIL, SUPPORT_EMAIL_HREF } from "@/lib/site-contact";
 
 import {
@@ -131,8 +132,7 @@ export default function Terms() {
 
               <TermsSection id="services" title="2. Services" icon={ShieldCheck}>
                 <p className="leading-7">
-                  DEV Infinity provides software development services, including web development,
-                  mobile application development, and custom software solutions.
+                  DEV Infinity provides machine learning, workflow automation, custom language model development, and software engineering services. Software engineering includes web and mobile apps, SaaS platforms, and custom enterprise systems. Project scope, data access, deliverables, and applicable fees are agreed separately.
                 </p>
                 <p className="leading-7">
                   DEV Infinity Cloud provides compute resources and AI model APIs. Cloud services
@@ -158,8 +158,19 @@ export default function Terms() {
                 <PolicyPanel>
                   <p className="leading-7">
                     DEV Infinity Cloud subscriptions are billed through the supported payment
-                    provider for up to 12 billing cycles. Starter is billed every 15 days; Pro and
-                    Enterprise are billed monthly.
+                    provider for up to {SUBSCRIPTION_TOTAL_CYCLES} billing cycles. Starter renews at the interval you choose in checkout. Pro and Enterprise renew monthly.
+                  </p>
+                  <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {STARTER_BILLING_OPTIONS.map(({ id, label, amountINR }) => (
+                      <div key={id} className="rounded-xl border border-[var(--border)] bg-[var(--surface-strong)] p-4">
+                        <dt className="text-sm font-bold text-[var(--heading)]">Starter every {label}</dt>
+                        <dd className="mt-1 text-xl font-black text-[var(--heading)]">₹{amountINR.toLocaleString("en-IN")}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-4 leading-7">
+                    New Starter subscriptions also incur a one-time ₹{SUBSCRIPTION_TIERS.base.setupFeeINR} setup fee on the first charge.
+                    The selected recurring amount and interval are confirmed at checkout. Existing subscriptions continue under the billing terms already agreed until you change plans or the subscription ends.
                   </p>
                   <ul className="mt-4 list-disc space-y-3 pl-5 leading-7 marker:text-primary">
                     <li>
@@ -171,7 +182,7 @@ export default function Terms() {
                       <strong className="text-[var(--heading)]">Billing:</strong> Recurring plan
                       fees and applicable one-time setup fees are non-refundable after the service
                       is activated. Billing continues each cycle until cancellation or completion
-                      of the 12 billing cycles.
+                      of the scheduled billing cycles.
                     </li>
                     <li>
                       <strong className="text-[var(--heading)]">Plan changes:</strong> Upgrades or

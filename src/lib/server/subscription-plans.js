@@ -1,6 +1,6 @@
 /**
  * Subscription plan definitions for DEV Infinity Cloud.
- * Each tier defines monthly recurring price, one-time setup fee,
+ * Each tier defines recurring price, one-time setup fee,
  * compute hours, and AI model API access.
  */
 
@@ -8,9 +8,8 @@ export const SUBSCRIPTION_TIERS = {
   base: {
     id: "base",
     name: "Starter",
-    monthlyAmountINR: 200,
+    monthlyAmountINR: 3000,
     setupFeeINR: 100,
-    billingPeriodDays: 15,
     description: "DEV Infinity Cloud — Starter Plan",
     computeHours: {
       total: 300,
@@ -27,7 +26,7 @@ export const SUBSCRIPTION_TIERS = {
       claudeHours: 0,
     },
     features: [
-      "300 hours compute engine (split monthly)",
+      "300 compute hours per billing cycle (150 per half)",
       "Free LLM API access",
       "Community support",
       "Basic monitoring dashboard",
@@ -107,18 +106,63 @@ export const SUBSCRIPTION_TIERS = {
 
 export const VALID_TIERS = Object.keys(SUBSCRIPTION_TIERS);
 
-export const SUBSCRIPTION_TOTAL_CYCLES = 12; // 12-month subscription
+export const SUBSCRIPTION_TOTAL_CYCLES = 12;
 
-export function getPlan(tier) {
-  return SUBSCRIPTION_TIERS[tier] || null;
+export const STARTER_BILLING_OPTIONS = [
+  { id: "15-days", label: "15 days", interval: 15, period: "daily", amountINR: SUBSCRIPTION_TIERS.base.monthlyAmountINR },
+  { id: "monthly", label: "1 month", interval: 1, period: "monthly", amountINR: 5840 },
+];
+export const BILLING_OPTIONS = STARTER_BILLING_OPTIONS.map(({ id }) => id);
+
+export function getPlan(tier, billing) {
+  if (!VALID_TIERS.includes(tier)) return null;
+  const plan = SUBSCRIPTION_TIERS[tier];
+  const cycle = tier === "base"
+    ? STARTER_BILLING_OPTIONS.find(({ id }) => id === (billing || STARTER_BILLING_OPTIONS[0].id))
+    : (!billing || billing === "monthly") && { id: "monthly", label: "1 month", period: "monthly", interval: 1 };
+  if (!cycle) return null;
+  const key = tier === "base" ? `plan_${tier}_${cycle.id}` : `plan_${tier}`;
+  return { ...plan, billing: cycle.id, billingLabel: cycle.label, period: cycle.period, interval: cycle.interval, key, monthlyAmountINR: cycle.amountINR ?? plan.monthlyAmountINR };
 }
 
-export function getPlanAmountPaise(tier) {
-  const plan = getPlan(tier);
-  return plan ? plan.monthlyAmountINR * 100 : 0;
+export function getCheckoutPlan(tier, billing, quotedFirstCharge) {
+  const plan = getPlan(tier, billing);
+  if (!plan || (tier === "base" && (!billing || quotedFirstCharge === undefined))) return null;
+  const firstChargeAmount = (plan.monthlyAmountINR + plan.setupFeeINR) * 100;
+  if (quotedFirstCharge !== undefined && quotedFirstCharge !== firstChargeAmount) return null;
+  return { ...plan, firstChargeAmount };
 }
 
-export function getSetupFeePaise(tier) {
-  const plan = getPlan(tier);
-  return plan ? plan.setupFeeINR * 100 : 0;
+export function billingLabel(tier, billing) {
+  // Existing Starter records used the 15-day cycle before billing was stored.
+  return getPlan(tier, billing)?.billingLabel ?? "billing cycle";
+}
+
+export function subscriptionPeriodEnd(entity, plan, now = new Date()) {
+  if (Number.isFinite(entity?.current_end) && entity.current_end > 0) {
+    return new Date(entity.current_end * 1000).toISOString();
+  }
+  const end = new Date(now);
+  if (plan?.period === "daily") {
+    end.setUTCDate(end.getUTCDate() + plan.interval);
+  } else {
+    const day = end.getUTCDate();
+    end.setUTCDate(1);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+    end.setUTCDate(Math.min(day, lastDay));
+  }
+  return end.toISOString();
+}
+
+export function subscriptionPlanMetadata(entity, notes) {
+  const plan = getPlan(notes?.tier || "base", notes?.billing);
+  if (!plan) return null;
+  const agreedAmount = Number(notes?.recurringAmountINR);
+  return {
+    ...plan,
+    monthlyAmountINR: Number.isSafeInteger(agreedAmount) && agreedAmount > 0
+      ? agreedAmount : plan.id === "base" && !notes?.billing ? 200 : plan.monthlyAmountINR,
+    currentPeriodEnd: subscriptionPeriodEnd(entity, plan),
+  };
 }
