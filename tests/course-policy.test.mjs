@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-    canPublish, courseCheckoutMode, courseCheckoutOpen, courseTerms, DEFAULT_SETTINGS, REGISTRATION_CLOSE, registrationOpen, summarizeProgress,
+    canPublish, courseCheckoutMode, courseCheckoutOpen, courseProfileUrl, courseRefundPolicy, courseSettingsForRelease, courseTerms, DEFAULT_SETTINGS, PRINT_BOOKING_OPEN, printBookingOpen, REGISTRATION_CLOSE, registrationOpen, summarizeProgress,
 } from "../src/lib/course.mjs";
 
-test("checkout requires published internship terms and closes at midnight IST", () => {
+test("checkout requires published completion criteria and closes at midnight IST", () => {
     const settings = {
         ...DEFAULT_SETTINGS,
         internshipDuration: "Confirmed duration",
@@ -16,7 +16,7 @@ test("checkout requires published internship terms and closes at midnight IST", 
         enrollmentEnabled: true,
     };
     assert.equal(canPublish(settings), true);
-    assert.equal(registrationOpen({ ...settings, internshipStipend: "" }, REGISTRATION_CLOSE - 1), false);
+    assert.equal(registrationOpen({ ...settings, completionCriteria: "" }, REGISTRATION_CLOSE - 1), false);
     assert.equal(registrationOpen({ ...settings, enrollmentEnabled: false }, REGISTRATION_CLOSE - 1), false);
     assert.equal(registrationOpen(settings, REGISTRATION_CLOSE - 1), true);
     assert.equal(registrationOpen(settings, REGISTRATION_CLOSE), false);
@@ -59,8 +59,27 @@ test("enrollment terms include the confirmed internship arrangement and accept a
     assert.match(terms, /Students with backlogs may apply/);
     assert.match(terms, /certificate of completion/);
     assert.match(terms, /above 80%/);
-    assert.match(terms, /3 months, online/);
-    assert.match(terms, /Discussed with interested candidates/);
+    assert.match(terms, /Four months, online/);
+    assert.match(terms, /Months 1 and 2 are unpaid training/);
+    assert.match(terms, /Month 3 pays ₹8,000 and month 4 pays ₹12,000/);
+    assert.match(terms, /up to ₹1,500/);
+    assert.match(terms, /government-issued or college-issued identification document/);
+    assert.match(courseRefundPolicy("Additional terms"), /50% of the course enrollment fee.*\n\nAdditional terms/s);
+    assert.equal(courseSettingsForRelease({ internshipDuration: "Three months" }).internshipDuration, "Four months, online");
+});
+
+test("printed bookings open at midnight IST on 5 December", () => {
+    assert.equal(PRINT_BOOKING_OPEN, Date.parse("2026-12-04T18:30:00Z"));
+    assert.equal(printBookingOpen(PRINT_BOOKING_OPEN - 1), false);
+    assert.equal(printBookingOpen(PRINT_BOOKING_OPEN), true);
+});
+
+test("optional profile links accept HTTPS profiles on the stated networks", () => {
+    assert.equal(courseProfileUrl("https://github.com/dev-example?tracking=x", "github"), "https://github.com/dev-example");
+    assert.equal(courseProfileUrl("https://www.linkedin.com/in/dev-example/", "linkedin"), "https://www.linkedin.com/in/dev-example/");
+    assert.equal(courseProfileUrl("https://github.com/dev-example/repo", "github"), null);
+    assert.equal(courseProfileUrl("http://github.com/dev-example", "github"), null);
+    assert.equal(courseProfileUrl("https://linkedin.com.other.example/in/dev-example", "linkedin"), null);
 });
 
 test("four-week plan covers twelve live classes and 100 marks, including a timed final", async () => {
@@ -71,8 +90,8 @@ test("four-week plan covers twelve live classes and 100 marks, including a timed
     const exam = COURSE_ASSESSMENTS["plan-final-exam"];
     assert.equal(classes.length, 12);
     assert.equal(classes[0].startsAt.slice(0, 10), COURSE_START_DATE);
-    assert.equal(REGISTRATION_DATE, "2026-12-03");
-    assert.equal(registrationOpen(DEFAULT_SETTINGS, Date.parse("2026-12-03T23:59:59+05:30")), true);
+    assert.equal(REGISTRATION_DATE, "2026-12-07");
+    assert.equal(registrationOpen(DEFAULT_SETTINGS, Date.parse("2026-12-07T23:59:59+05:30")), true);
     assert.equal(assessed.reduce((sum, item) => sum + item.maxMarks, 0), 100);
     assert.deepEqual(assessed.filter((item) => item.type === "assignment").map((item) => item.maxMarks), [10, 10, 10]);
     assert.deepEqual(assessed.filter((item) => item.type === "project").map((item) => item.maxMarks), [15, 15, 15]);

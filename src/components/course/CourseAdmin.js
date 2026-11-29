@@ -9,10 +9,8 @@ import styles from "./course.module.css";
 
 const settingsFields = {
     schedule: "Course schedule",
-    refundPolicy: "Refund policy",
+    refundPolicy: "Additional refund terms",
     completionCriteria: "Successful course completion criteria",
-    internshipDuration: "Internship duration",
-    internshipStipend: "Internship stipend",
     internshipOnboarding: "Internship onboarding requirements",
     internshipTerms: "Other internship terms",
 };
@@ -125,7 +123,7 @@ function SettingsForm({ user, settings, refresh }) {
 
     return <section className={styles.panel}>
         <h2>Publication settings</h2>
-        <p>Update the course and internship details here. Add the schedule, refund policy, and printed-copy price as each is confirmed.</p>
+        <p>Update the course and internship details here. Update the schedule, any additional refund terms, and the optional printed-copy price.</p>
         <Notice error={error} message={message} />
         <form className={styles.fields} onSubmit={save}>
             <label>Printed-copy price in rupees<input type="number" name="hardcopyPrice" step=".01" min=".01" max="1000000" defaultValue={settings.hardcopyPrice === null ? "" : settings.hardcopyPrice / 100} /></label>
@@ -222,7 +220,7 @@ function StudentRecord({ user, uid, items, refreshList }) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         run(async (request) => {
-            await request("admin-status", { uid, courseCompleted: form.has("courseCompleted"), suspended: form.has("suspended") });
+            await request("admin-status", { uid, courseCompleted: form.has("courseCompleted"), suspended: form.has("suspended"), suspensionReason: form.get("suspensionReason") });
             await Promise.all([refresh(request), refreshList()]);
             setMessage("Student status saved.");
         });
@@ -238,10 +236,14 @@ function StudentRecord({ user, uid, items, refreshList }) {
             <div><dt>Contact</dt><dd>{enrollment.email} · {enrollment.phone}</dd></div>
             {enrollment.dateOfBirth && <div><dt>Date of birth</dt><dd>{enrollment.dateOfBirth}</dd></div>}
             {enrollment.fieldOfStudy && <div><dt>Academic details</dt><dd>{enrollment.fieldOfStudy} · Expected graduation {enrollment.graduationDate} · Current CGPA {enrollment.cgpa}</dd></div>}
+            {enrollment.github && <div><dt>GitHub</dt><dd><a href={enrollment.github} target="_blank" rel="noreferrer">Open GitHub profile</a></dd></div>}
+            {enrollment.linkedin && <div><dt>LinkedIn</dt><dd><a href={enrollment.linkedin} target="_blank" rel="noreferrer">Open LinkedIn profile</a></dd></div>}
+            <div><dt>Photo identification</dt><dd>{enrollment.hasIdentityDocument ? "Submitted for review" : "No file on record"}</dd></div>
             {enrollment.experience && <div><dt>Previous experience</dt><dd>{enrollment.experience}</dd></div>}
             {enrollment.termsAcceptedAt && <div><dt>Enrollment terms accepted</dt><dd>{new Date(enrollment.termsAcceptedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST · Version {enrollment.termsVersion}</dd></div>}
             <div><dt>Payment</dt><dd>{enrollment.paymentStatus} · {inr(enrollment.amount)}{enrollment.orderId ? ` · ${enrollment.orderId}` : ""}{enrollment.paymentId ? ` · ${enrollment.paymentId}` : ""}</dd></div>
             <div><dt>Study materials</dt><dd>{enrollment.hardcopy ? `Digital and printed copies · ${inr(enrollment.hardcopyPrice)} add-on` : "Digital copies"}</dd></div>
+            {enrollment.printBooking && <div><dt>Printed-copy booking request</dt><dd>{enrollment.printBooking.address}</dd></div>}
             {enrollment.address && <div><dt>Delivery address</dt><dd>{enrollment.address}</dd></div>}
             <div><dt>Performance</dt><dd>{summary.finished}/{summary.total} activities, {summary.graded}/{summary.assessments} graded, {summary.score === null ? "awaiting marks" : `${Math.floor(summary.score * 100) / 100}%`}</dd></div>
             <div><dt>Internship</dt><dd>{enrollment.paymentStatus !== "confirmed" || enrollment.suspended ? "Access inactive" : summary.eligible ? "Eligible" : "Eligibility criteria outstanding"}</dd></div>
@@ -252,9 +254,29 @@ function StudentRecord({ user, uid, items, refreshList }) {
             await Promise.all([refresh(request), refreshList()]);
             setMessage(result.confirmed ? "Payment confirmed." : result.refunded ? "Payment refunded." : "Payment has yet to be confirmed.");
         })}>Check with Razorpay</button>}
+        {enrollment.hasIdentityDocument && <button type="button" className={styles.secondary} disabled={busy} onClick={() => run(async (request) => {
+            openFile((await request("admin-identity-file", { uid })).url);
+        })}>Download photo identification</button>}
+        {enrollment.suspensionRefund && <div className={styles.stack}>
+            <p>Suspension refund {inr(enrollment.suspensionRefund.amount)} · {enrollment.suspensionRefund.processedAt ? "Processed" : "Due"}</p>
+            {!enrollment.suspensionRefund.processedAt && <form className={styles.fields} onSubmit={(event) => {
+                event.preventDefault();
+                const refundId = new FormData(event.currentTarget).get("refundId");
+                run(async (request) => {
+                    await request("admin-suspension-refund", { uid, refundId });
+                    await refresh(request);
+                    setMessage("Razorpay refund verified.");
+                });
+            }}>
+                <p>Issue the exact partial refund to the original payment in Razorpay, then enter its processed refund ID here.</p>
+                <label>Razorpay refund ID<input name="refundId" required placeholder="rfnd_…" /></label>
+                <div><button type="submit" className={styles.secondary} disabled={busy}>Verify processed refund</button></div>
+            </form>}
+        </div>}
         <form className={styles.fields} onSubmit={saveStatus}>
             <label className={styles.check}><input type="checkbox" name="courseCompleted" defaultChecked={enrollment.courseCompleted} /> Successful course completion confirmed (issues the certificate)</label>
             <label className={styles.check}><input type="checkbox" name="suspended" defaultChecked={enrollment.suspended} /> Suspend paid course access</label>
+            <label>Enrollment discrepancy<textarea name="suspensionReason" maxLength={1000} defaultValue={enrollment.suspensionReason || ""} /></label>
             <div><button type="submit" className={styles.primary} disabled={busy}>Save student status</button></div>
         </form>
         <h3>Submissions and marks</h3>

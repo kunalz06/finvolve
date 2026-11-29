@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ClipboardCheck, Layers3, Laptop, Play, Shield, Video } from "lucide-react";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
-import { COURSE_FEE, COURSE_START, COURSE_START_DATE, COURSE_TITLE, DEFAULT_SETTINGS, MODULES, REGISTRATION_DATE, REGISTRATION_DEADLINE, inr } from "@/lib/course.mjs";
+import { COURSE_FEE, COURSE_START, COURSE_START_DATE, COURSE_TITLE, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_NOTE, REGISTRATION_DATE, REGISTRATION_DEADLINE, SUSPENSION_POLICY, courseRefundPolicy, inr } from "@/lib/course.mjs";
 import CoursePlan from "./CoursePlan";
 import styles from "./course.module.css";
 
@@ -24,12 +24,14 @@ export default function CourseLanding({ allowDraft }) {
 
     const closed = settings?.published && !settings.enrollmentOpen;
     const faqs = [
-        ["How do I enroll?", "Create an account or sign in, enter your registration details, choose your study materials, and complete checkout. Your dashboard unlocks after payment is confirmed."],
-        ["What study materials are included?", "Digital study materials are included in the course fee. Printed copies can be purchased separately when the option is available."],
+        ["How do I enroll?", "Create an account or sign in, enter your registration details, upload a photo ID, accept the terms, and complete checkout. Your dashboard unlocks after payment is confirmed."],
+        ["Which photo ID can I use?", IDENTITY_POLICY],
+        ["What study materials are included?", PRINT_BOOKING_NOTE],
         ["When are live classes?", settings?.schedule || "See the weekly plan for class dates and times in IST. Enrolled students can get joining links in the portal when they are posted."],
         ["Will I receive a certificate?", "Every student who successfully completes the course receives a certificate of completion."],
-        ["How is the internship awarded?", `Students who successfully complete the course and score above 80% are eligible for a paid internship opportunity. Duration and mode: ${settings?.internshipDuration || DEFAULT_SETTINGS.internshipDuration}. Stipend: ${settings?.internshipStipend || DEFAULT_SETTINGS.internshipStipend}.`],
-        ...(settings?.refundPolicy ? [["What is the refund policy?", settings.refundPolicy]] : []),
+        ["How is the internship awarded?", `${INTERNSHIP_SELECTION} ${INTERNSHIP_DURATION}. ${INTERNSHIP_STIPEND}`],
+        ["When can a student be suspended?", SUSPENSION_POLICY],
+        ["What is the refund policy?", courseRefundPolicy(settings?.refundPolicy)],
     ];
 
     return (
@@ -77,7 +79,7 @@ export default function CourseLanding({ allowDraft }) {
                 <ul className={styles.formats}>
                     {formats.map(([Icon, label]) => <li key={label}><Icon className={styles.tileIcon} aria-hidden="true" /><span>{label}</span></li>)}
                 </ul>
-                <div className={styles.materialNote}><BookOpen aria-hidden="true" /><p>Digital study materials are included. Printed copies are an optional purchase.</p></div>
+                <div className={styles.materialNote}><BookOpen aria-hidden="true" /><p>{PRINT_BOOKING_NOTE}</p></div>
             </section>
 
             <section className={styles.section} aria-labelledby="internship-heading">
@@ -85,14 +87,15 @@ export default function CourseLanding({ allowDraft }) {
                     <BriefcaseBusiness aria-hidden="true" />
                     <div>
                         <h2 id="internship-heading">Paid Internship Opportunity</h2>
-                        <p>All students who successfully complete the course receive a certificate. Students who also score <strong>above 80%</strong> are eligible for a paid internship opportunity with DEV Infinity.</p>
-                        {settings?.published ? <dl className={styles.terms}>
-                            <div><dt>Course completion</dt><dd>{settings.completionCriteria}</dd></div>
-                            <div><dt>Duration</dt><dd>{settings.internshipDuration}</dd></div>
-                            <div><dt>Stipend</dt><dd>{settings.internshipStipend}</dd></div>
-                            {settings.internshipOnboarding && <div><dt>Onboarding</dt><dd>{settings.internshipOnboarding}</dd></div>}
-                            {settings.internshipTerms && <div><dt>Other terms</dt><dd>{settings.internshipTerms}</dd></div>}
-                        </dl> : <p>Three months, online. The stipend will be discussed with interested candidates.</p>}
+                        <p>All students who successfully complete the course receive a certificate. {INTERNSHIP_SELECTION}</p>
+                        <dl className={styles.terms}>
+                            {settings?.completionCriteria && <div><dt>Course completion</dt><dd>{settings.completionCriteria}</dd></div>}
+                            <div><dt>Duration and format</dt><dd>{INTERNSHIP_DURATION}</dd></div>
+                            <div><dt>Training and pay</dt><dd>{INTERNSHIP_STIPEND}</dd></div>
+                            <div><dt>Work and timings</dt><dd>{INTERNSHIP_WORK}</dd></div>
+                            {settings?.internshipOnboarding && <div><dt>Onboarding</dt><dd>{settings.internshipOnboarding}</dd></div>}
+                            {settings?.internshipTerms && <div><dt>Other terms</dt><dd>{settings.internshipTerms}</dd></div>}
+                        </dl>
                     </div>
                 </div>
             </section>

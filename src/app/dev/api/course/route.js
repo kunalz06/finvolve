@@ -1,19 +1,19 @@
 import { FieldPath } from "firebase-admin/firestore";
 import { z } from "zod";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { canPublish, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, ITEM_TYPES, MODULES, isAssessment } from "@/lib/course.mjs";
+import { canPublish, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, ITEM_TYPES, MODULES, IDENTITY_FILE_LIMIT, courseProfileUrl, isAssessment, printBookingOpen } from "@/lib/course.mjs";
 import { assessmentAvailability, plannedCourseItem, rubricMarks } from "@/lib/course-plan.mjs";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
 import { checkRateLimit } from "@/lib/server/rate-limit";
 import {
-    CourseError, courseEnrollment, isEnrolled, reconcileCoursePayment, startCoursePayment,
+    CourseError, confirmSuspensionRefund, courseEnrollment, isEnrolled, reconcileCoursePayment, startCoursePayment, suspensionRefundAmount,
 } from "@/lib/server/course-payments";
 import {
-    COURSE_ITEMS, assetPrefix, configRef, courseEnrollmentIdentity, courseItem, courseItems, courseSettings, courseUser, enrollmentView,
+    COURSE_ITEMS, assetPrefix, configRef, courseEnrollmentIdentity, courseItem, courseItems, courseSettings, courseUser, enrollmentView, identityPrefix,
     itemRef, loadAdminStudent, loadStudent, publicCourseSettings, requireItem, uploadPrefix, validAssetMimes, validateItemFields,
 } from "@/lib/server/course-store";
 import { courseCollection } from "@/lib/server/course-environment";
-import { confirmedCourseFile, prepareCourseUpload, readCourseFile } from "@/lib/server/course-files";
+import { confirmedCourseFile, prepareCourseUpload, readCourseFile, uploadIdentityFile } from "@/lib/server/course-files";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/);
 const text = (max) => z.string().trim().max(max);
 const file = z.object({ path: text(400), name: text(160).min(1) });
 const upload = { mime: text(80), size: z.number().int().positive() };
-const settingsStrings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).filter(([, value]) => typeof value === "string").map(([key]) => [key, text(4000)]));
+const settingsStrings = Object.fromEntries(Object.entries(DEFAULT_SETTINGS).filter(([key, value]) => typeof value === "string" && !["internshipDuration", "internshipStipend"].includes(key)).map(([key]) => [key, text(4000)]));
 const settingsSchema = z.object({
     ...settingsStrings,
     published: z.boolean(),
@@ -51,12 +51,16 @@ const enrollmentDetails = z.object({
     graduationDate: z.iso.date(),
     cgpa: text(12).regex(/^\d+(?:\.\d+)?$/),
     experience: text(1500),
+    identityDocument: file,
+    github: text(240).optional().transform((value) => value ? courseProfileUrl(value, "github") : "").refine((value) => value !== null, "Enter a valid HTTPS GitHub profile link."),
+    linkedin: text(240).optional().transform((value) => value ? courseProfileUrl(value, "linkedin") : "").refine((value) => value !== null, "Enter a valid HTTPS LinkedIn profile link."),
+    photoConfirmed: z.literal(true),
     address: text(600),
     hardcopy: z.boolean(),
     termsVersion: z.literal(COURSE_TERMS_VERSION),
     termsAccepted: z.literal(true),
-    refundPolicy: text(4000),
-    terms: z.array(text(4100)).min(6).max(8),
+    refundPolicy: text(4500),
+    terms: z.array(text(4100)).min(7).max(12),
 }).refine((v) => !v.hardcopy || v.address.length >= 10, { message: "Enter the delivery address for printed copies." });
 
 const schema = z.discriminatedUnion("action", [
@@ -67,6 +71,7 @@ const schema = z.discriminatedUnion("action", [
         razorpay_payment_id: z.string().regex(/^pay_[a-zA-Z0-9]+$/),
         razorpay_signature: z.string().regex(/^[a-f0-9]{64}$/),
     }).optional() }),
+    z.object({ action: z.literal("book-printed-materials"), address: text(600).min(10) }),
     z.object({ action: z.literal("progress"), itemId: id, completed: z.boolean() }),
     z.object({ action: z.literal("get-asset"), itemId: id }),
     z.object({ action: z.literal("get-submission"), itemId: id }),
@@ -80,7 +85,9 @@ const schema = z.discriminatedUnion("action", [
     z.object({ action: z.literal("admin-get-asset"), itemId: id }),
     z.object({ action: z.literal("admin-save-item"), item: itemSchema }),
     z.object({ action: z.literal("admin-reconcile"), uid: id }),
-    z.object({ action: z.literal("admin-status"), uid: id, courseCompleted: z.boolean(), suspended: z.boolean() }),
+    z.object({ action: z.literal("admin-identity-file"), uid: id }),
+    z.object({ action: z.literal("admin-suspension-refund"), uid: id, refundId: z.string().trim().regex(/^rfnd_[a-zA-Z0-9]+$/) }),
+    z.object({ action: z.literal("admin-status"), uid: id, courseCompleted: z.boolean(), suspended: z.boolean(), suspensionReason: text(1000).optional() }),
     z.object({ action: z.literal("admin-grade"), uid: id, itemId: id, marks: z.number().int().min(0).max(1000).optional(), completion: z.number().int().min(0).optional(), quality: z.number().int().min(0).optional(), feedback: text(6000), revision: z.number().int().min(0) }),
     z.object({ action: z.literal("admin-submission-file"), uid: id, itemId: id }),
 ]);
@@ -105,9 +112,46 @@ export async function GET(request) {
     }
 }
 
+async function identityUploadForm(request) {
+    const maxBytes = IDENTITY_FILE_LIMIT + 8192;
+    if (Number(request.headers.get("content-length")) > maxBytes) throw new CourseError("Upload a file under 500 KB.", 413);
+    if (!request.body) throw new CourseError("Choose an identification file.");
+    const reader = request.body.getReader();
+    const chunks = [];
+    let bytes = 0;
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > maxBytes) {
+            await reader.cancel().catch(() => {});
+            throw new CourseError("Upload a file under 500 KB.", 413);
+        }
+        chunks.push(value);
+    }
+    const body = new Response(new Blob(chunks), { headers: { "Content-Type": request.headers.get("content-type") } });
+    const form = await body.formData().catch(() => null);
+    if (form?.getAll("identityDocument").length !== 1) throw new CourseError("Choose one identification file.");
+    return form;
+}
+
 export async function POST(request) {
     try {
         const user = await courseUser(request);
+        if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+            if (!user.email || !user.email_verified) throw new CourseError("Verify your email address to continue.", 403);
+            const limit = checkRateLimit(`course:${user.uid}:identity`, { windowMs: 60_000, maxRequests: 8 });
+            if (!limit.allowed) throw new CourseError("Too many uploads. Try again shortly.", 429);
+            const db = getAdminDb();
+            const [settings, enrollment] = await Promise.all([
+                courseSettings(db), courseEnrollment(db, user.uid).get(),
+            ]);
+            if (!publicCourseSettings(settings).enrollmentOpen || isEnrolled(enrollment.data()) || enrollment.data()?.suspended) {
+                throw new CourseError("Identity uploads are available during active enrollment checkout.", 409);
+            }
+            const form = await identityUploadForm(request);
+            return response(request, await uploadIdentityFile(identityPrefix(user.uid), form.get("identityDocument")));
+        }
         if (Number(request.headers.get("content-length") || 0) > 48_000) throw new CourseError("Request is too large.", 413);
         const raw = await request.json().catch(() => null);
         const parsed = schema.safeParse(raw);
@@ -136,7 +180,11 @@ async function studentAction(db, user, data) {
     if (action === "student") return loadStudent(user);
     if (action === "start-payment") {
         const identity = data.registration ? await courseEnrollmentIdentity(user) : null;
-        return startCoursePayment(user, identity, data.registration, configRef(db), data.quotedAmount);
+        const registration = data.registration && {
+            ...data.registration,
+            identityDocument: await confirmedCourseFile(identityPrefix(user.uid), "identity", data.registration.identityDocument),
+        };
+        return startCoursePayment(user, identity, registration, configRef(db), data.quotedAmount);
     }
 
     const record = (await ref.get()).data();
@@ -145,6 +193,16 @@ async function studentAction(db, user, data) {
         return { ...result, student: await loadStudent(user) };
     }
     if (!isEnrolled(record)) throw new CourseError("Confirmed enrollment is required.", 403);
+
+    if (action === "book-printed-materials") {
+        if (!printBookingOpen()) throw new CourseError("Printed-copy booking opens on 5 December 2026.", 409);
+        await db.runTransaction(async (tx) => {
+            const current = (await tx.get(ref)).data();
+            if (!isEnrolled(current) || current.hardcopy) throw new CourseError("Printed-copy booking is unavailable for this enrollment.", 409);
+            tx.update(ref, { printBooking: { address: data.address, requestedAt: current.printBooking?.requestedAt || new Date().toISOString() } });
+        });
+        return { ok: true };
+    }
 
     const assessment = ["prepare-submission", "submit", "get-submission"].includes(action);
     const item = await requireItem(db, itemId, { assessment });
@@ -195,7 +253,7 @@ async function adminAction(db, user, data) {
         return { students: page.map((doc) => ({ uid: doc.id, ...enrollmentView(doc.data()) })), nextCursor: students.size > 25 ? page.at(-1).id : null, items, settings };
     }
     if (action === "admin-settings") {
-        if (data.settings.published && !canPublish(data.settings)) throw new CourseError("Provide the completion criteria, internship duration, and stipend arrangement before publishing.");
+        if (data.settings.published && !canPublish(data.settings)) throw new CourseError("Provide the completion criteria before publishing.");
         await configRef(db).set(data.settings);
         return { ok: true };
     }
@@ -231,12 +289,31 @@ async function adminAction(db, user, data) {
     const ref = courseEnrollment(db, uid);
     if (action === "admin-student") return loadAdminStudent(db, uid);
     if (action === "admin-reconcile") return reconcileCoursePayment(ref, (await ref.get()).data());
+    if (action === "admin-suspension-refund") return confirmSuspensionRefund(db, ref, data.refundId);
+    if (action === "admin-identity-file") {
+        const document = (await ref.get()).data()?.identityDocument;
+        if (!document?.path?.startsWith(`${identityPrefix(uid)}/`)) throw new CourseError("Identity file unavailable.", 404);
+        return readCourseFile(document);
+    }
     if (action === "admin-status") {
         await db.runTransaction(async (tx) => {
             const record = (await tx.get(ref)).data();
             if (!record) throw new CourseError("Student not found.", 404);
             if (data.courseCompleted && record.paymentStatus !== "confirmed") throw new CourseError("Complete payment confirmation before marking the course complete.");
+            const newSuspension = data.suspended && !record.suspended;
+            if (newSuspension && !data.suspensionReason) throw new CourseError("Enter the enrollment discrepancy before suspending access.");
+            if (!data.suspended && record.suspended && record.suspensionRefund?.processedAt) {
+                throw new CourseError("Contact course support before reinstating a refunded enrollment.", 409);
+            }
             tx.update(ref, {
+                ...(newSuspension && {
+                    suspensionReason: data.suspensionReason,
+                    suspendedAt: new Date().toISOString(),
+                    ...(record.paymentStatus === "confirmed" && !record.suspensionRefund && {
+                        suspensionRefund: { amount: suspensionRefundAmount(record), processedAt: null },
+                    }),
+                }),
+                ...(!data.suspended && record.suspended && { suspensionRefund: null, suspensionReason: null, suspendedAt: null }),
                 courseCompleted: data.courseCompleted,
                 courseCompletedAt: data.courseCompleted ? record.courseCompletedAt || new Date().toISOString() : null,
                 suspended: data.suspended,

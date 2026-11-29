@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { COURSE_FEE, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, ITEM_TYPES, MODULES, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
-import { AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, useCourseAccount, useCourseActions } from "./Account";
+import { COURSE_FEE, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, MODULES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
+import { AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, uploadEnrollmentIdentity, useCourseAccount, useCourseActions } from "./Account";
 import { CourseDocuments } from "./CourseDocuments";
 import styles from "./course.module.css";
 
@@ -79,13 +79,16 @@ function StudentArea({ user }) {
 function Enrollment({ user, data, update, refresh }) {
     const { enrollment, identity, settings } = data;
     const googleName = identity?.provider === "google.com" ? identity.name : "";
+    const identityUpload = useRef(null);
     const [selectedHardcopy, setHardcopy] = useState(false);
     const [checkoutOpen, setCheckoutOpen] = useState(false);
     const { busy, error, message, setMessage, run } = useCourseActions(user);
     const locked = Boolean(enrollment?.orderId);
-    const needsForm = !locked || !enrollment.termsAcceptedAt;
-    const terms = courseTerms(settings.published ? settings : DEFAULT_SETTINGS);
-    const printedPrice = locked ? enrollment.hardcopyPrice : settings.hardcopyPrice;
+    const needsForm = !locked || !enrollment.termsAcceptedAt || !enrollment.hasIdentityDocument || enrollment.termsVersion !== COURSE_TERMS_VERSION;
+    const applicableSettings = settings.published ? settings : DEFAULT_SETTINGS;
+    const terms = courseTerms(applicableSettings);
+    const refundPolicy = courseRefundPolicy(applicableSettings.refundPolicy);
+    const printedPrice = locked ? enrollment.hardcopyPrice : settings.printBookingOpen ? settings.hardcopyPrice : null;
     const hardcopy = locked ? enrollment.hardcopy : Boolean(printedPrice && selectedHardcopy);
     const amount = locked ? enrollment.amount : COURSE_FEE + (hardcopy ? printedPrice : 0);
 
@@ -101,15 +104,20 @@ function Enrollment({ user, data, update, refresh }) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         run(async (request) => {
+            if (needsForm && !identityUpload.current) {
+                identityUpload.current = await uploadEnrollmentIdentity(user, form.get("identityDocument"));
+            }
             await loadCheckout();
             const details = await request("start-payment", {
                 registration: needsForm ? {
                     name: googleName ? undefined : form.get("name"), phone: form.get("phone"), dateOfBirth: form.get("dateOfBirth"),
                     fieldOfStudy: form.get("fieldOfStudy"), graduationDate: form.get("graduationDate"),
                     cgpa: form.get("cgpa"), experience: form.get("experience"),
+                    identityDocument: identityUpload.current, photoConfirmed: form.has("photoConfirmed"),
+                    github: form.get("github"), linkedin: form.get("linkedin"),
                     address: form.get("address") || "", hardcopy,
                     termsVersion: COURSE_TERMS_VERSION, termsAccepted: form.has("termsAccepted"),
-                    refundPolicy: settings.refundPolicy || "", terms,
+                    refundPolicy, terms,
                 } : null,
                 quotedAmount: amount,
             }).catch(async (err) => {
@@ -142,6 +150,9 @@ function Enrollment({ user, data, update, refresh }) {
         <h2>{COURSE_TITLE}</h2>
         <Notice error={error} message={message} />
         {unavailable && <p className={styles.banner}>This enrollment is unavailable. <Link href="/dev/contact">Contact DEV Infinity</Link> for help.</p>}
+        {enrollment?.suspended && enrollment.suspensionRefund && <p>
+            Suspension refund {inr(enrollment.suspensionRefund.amount)} · {enrollment.suspensionRefund.processedAt ? "Processed" : "Pending"}
+        </p>}
         {!unavailable && !settings.enrollmentOpen && <p className={styles.banner}>{closedMessage}</p>}
         {!unavailable && settings.enrollmentOpen && <form className={styles.fields} onSubmit={pay}>
             {settings.paymentMode === "test" && <p className={styles.banner}>Razorpay Test Mode. No real payment will be collected.</p>}
@@ -159,11 +170,22 @@ function Enrollment({ user, data, update, refresh }) {
                 <label>Current CGPA<input name="cgpa" inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" maxLength={12} required defaultValue={enrollment?.cgpa || ""} /></label>
                 <p>Students with backlogs can apply.</p>
                 <label>Previous experience (optional)<textarea name="experience" maxLength={1500} defaultValue={enrollment?.experience || ""} /></label>
+                <label>GitHub profile (optional)<input type="url" name="github" maxLength={240} placeholder="https://github.com/username" defaultValue={enrollment?.github || ""} /></label>
+                <label>LinkedIn profile (optional)<input type="url" name="linkedin" maxLength={240} placeholder="https://www.linkedin.com/in/your-profile" defaultValue={enrollment?.linkedin || ""} /></label>
+                <fieldset className={styles.fields}>
+                    <legend>Photo identification</legend>
+                    <p>{IDENTITY_POLICY} You can cover ID numbers and other details that are unrelated to verification.</p>
+                    <label>Identification file
+                        <small>PDF, JPEG, PNG, or WebP. The file is compressed on your device to under 500 KB before upload.</small>
+                        <input name="identityDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required onChange={() => { identityUpload.current = null; }} />
+                    </label>
+                    <label className={styles.check}><input type="checkbox" name="photoConfirmed" required /> This document shows my photo.</label>
+                </fieldset>
                 <fieldset className={styles.fields}>
                     <legend>Study materials</legend>
                     <label className={styles.check}><input type="radio" name="materials" disabled={locked} checked={!hardcopy} onChange={() => setHardcopy(false)} />Digital copies included</label>
                     {printedPrice ? <label className={styles.check}><input type="radio" name="materials" disabled={locked} checked={hardcopy} onChange={() => setHardcopy(true)} />Digital and printed copies · {inr(printedPrice)} extra</label> :
-                        <p className={styles.offerNote}>Printed copies are currently unavailable at checkout.</p>}
+                        <p className={styles.offerNote}>{settings.printBookingOpen ? "You can request printed copies after enrolling." : PRINT_BOOKING_NOTE}</p>}
                 </fieldset>
                 {hardcopy && <label>Delivery address<textarea name="address" autoComplete="street-address" required minLength={10} maxLength={600} defaultValue={enrollment?.address || ""} /></label>}
             </>}
@@ -171,14 +193,38 @@ function Enrollment({ user, data, update, refresh }) {
             {needsForm && <fieldset>
                 <legend>Enrollment terms</legend>
                 <ul className={styles.enrollmentTerms}>{terms.map((term) => <li key={term}>{term}</li>)}</ul>
-                {settings.refundPolicy && <div><strong>Refund policy</strong><p className={styles.preline}>{settings.refundPolicy}</p></div>}
+                <div><strong>Refund policy</strong><p className={styles.preline}>{refundPolicy}</p></div>
                 <p><Link href="/dev/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy</Link></p>
-                <label className={styles.check}><input key={JSON.stringify([terms, settings.refundPolicy])} type="checkbox" name="termsAccepted" required /> I accept the enrollment terms.</label>
+                <label className={styles.check}><input key={JSON.stringify([terms, refundPolicy])} type="checkbox" name="termsAccepted" required /> I accept the enrollment terms.</label>
             </fieldset>}
             <div><button type="submit" className={styles.primary} disabled={busy || checkoutOpen}>{busy || checkoutOpen ? "Please wait…" : `Pay ${inr(amount)} securely`}</button></div>
         </form>}
         {unavailable && <CourseDocuments enrollment={enrollment} testMode={settings.preview} />}
         {locked && !unavailable && <button type="button" className={styles.secondary} disabled={busy || checkoutOpen} onClick={() => run((request) => check(request))}>Check payment status</button>}
+    </section>;
+}
+
+function PrintBooking({ user, enrollment, settings, refresh }) {
+    const { busy, error, message, run, setMessage } = useCourseActions(user);
+    if (enrollment.hardcopy) return null;
+    function book(event) {
+        event.preventDefault();
+        const address = new FormData(event.currentTarget).get("address");
+        run(async (request) => {
+            await request("book-printed-materials", { address });
+            await refresh();
+            setMessage("Printed-copy booking saved.");
+        });
+    }
+    return <section className={styles.panel}>
+        <h2>Printed study materials</h2>
+        {enrollment.printBooking && <p>Your booking request is saved. DEV Infinity will follow up with pricing and delivery details.</p>}
+        {!settings.printBookingOpen ? <p>{PRINT_BOOKING_NOTE}</p> : <form className={styles.fields} onSubmit={book}>
+            {!enrollment.printBooking && <p>Request an optional printed copy. DEV Infinity will confirm pricing and delivery before collecting payment.</p>}
+            <label>Delivery address<textarea name="address" required minLength={10} maxLength={600} defaultValue={enrollment.printBooking?.address || ""} /></label>
+            <div><button type="submit" className={styles.secondary} disabled={busy}>{enrollment.printBooking ? "Update booking address" : "Book printed copies"}</button></div>
+        </form>}
+        <Notice error={error} message={message} />
     </section>;
 }
 
@@ -189,6 +235,7 @@ function Dashboard({ user, data, refresh }) {
 
     return <>
         <p className={styles.banner} role="status"><strong>Enrollment confirmed.</strong> Reference {enrollment.orderId}</p>
+        <PrintBooking user={user} enrollment={enrollment} settings={data.settings} refresh={refresh} />
         <CourseDocuments enrollment={enrollment} showCertificate testMode={data.settings.preview} />
         <div className={styles.split}>
             <section className={styles.panel}>
@@ -200,8 +247,9 @@ function Dashboard({ user, data, refresh }) {
             </section>
             <section className={styles.panel}>
                 <h2>Internship eligibility</h2>
-                <p><strong>{summary.eligible ? "Eligible for a paid internship opportunity" : enrollment.courseCompleted && summary.assessments > 0 && summary.graded === summary.assessments ? "Internship score requirement unmet" : "Eligibility pending"}</strong></p>
-                <p>Successful course completion and a score above 80% are required. Internship duration and mode: {data.settings.internshipDuration || DEFAULT_SETTINGS.internshipDuration}. Stipend: {data.settings.internshipStipend || DEFAULT_SETTINGS.internshipStipend}.</p>
+                <p><strong>{summary.eligible ? "Eligible for internship selection" : enrollment.courseCompleted && summary.assessments > 0 && summary.graded === summary.assessments ? "Internship score requirement unmet" : "Eligibility pending"}</strong></p>
+                <p>Selection takes place after the course ends and requires successful completion and a score above 80% overall.</p>
+                <p>{INTERNSHIP_DURATION}. {INTERNSHIP_STIPEND} {INTERNSHIP_WORK}</p>
                 {data.settings.completionCriteria && <p className={styles.preline}>{data.settings.completionCriteria}</p>}
             </section>
         </div>
