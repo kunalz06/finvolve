@@ -7,6 +7,7 @@ export const COURSE_START_DATE = "2026-12-14";
 export const COURSE_START = "14 December 2026";
 export const INTERNSHIP_THRESHOLD = 80;
 export const COURSE_TERMS_VERSION = "2026-11-29";
+export const COURSE_TERMS_HREF = "/dev/terms#course";
 export const PRINT_BOOKING_DATE = "2026-12-05";
 export const PRINT_BOOKING_LABEL = "5 December 2026";
 export const PRINT_BOOKING_OPEN = Date.parse(`${PRINT_BOOKING_DATE}T00:00:00+05:30`);

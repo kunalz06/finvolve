@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { SUBSCRIPTION_TIERS, getPlan, subscriptionPeriodEnd, subscriptionPlanMetadata } from "@/lib/server/subscription-plans";
+import { getPlan, subscriptionPeriodEnd, subscriptionPlanMetadata, subscriptionUsage } from "@/lib/server/subscription-plans";
+import { activateAnnualCheckout } from "@/lib/server/cloud-annual-payments";
 import { sendSubscriptionEmailSafe, tierNames } from "@/lib/server/subscription-emails";
 
 /**
@@ -28,12 +29,12 @@ function verifyWebhookSignature(body, signature, secret) {
  * Called only after the first successful payment.
  */
 function buildNewSubscriptionDoc(subscriptionId, entity, notes) {
-    const tier = notes?.tier || "base";
     const planConfig = subscriptionPlanMetadata(entity, notes);
     if (!planConfig) return null;
 
+    const start = entity?.current_start > 0 ? new Date(entity.current_start * 1000).toISOString() : new Date().toISOString();
     return {
-        tier,
+        tier: planConfig.id,
         name: notes?.name || "",
         email: notes?.email || "",
         phone: notes?.phone || "",
@@ -41,47 +42,15 @@ function buildNewSubscriptionDoc(subscriptionId, entity, notes) {
         razorpaySubscriptionId: subscriptionId,
         razorpayPlanId: entity?.plan_id || "",
         activatedAt: FieldValue.serverTimestamp(),
-        currentPeriodStart: FieldValue.serverTimestamp(),
+        currentPeriodStart: start,
         currentPeriodEnd: planConfig.currentPeriodEnd,
-        computeUsage: {
-            totalAllowed: planConfig.computeHours.total,
-            usedThisPeriod: 0,
-            firstHalfUsed: 0,
-            secondHalfUsed: 0,
-        },
-        apiUsage: {
-            gpt: { allowed: planConfig.apiAccess.gptHours, used: 0 },
-            gemini: { allowed: planConfig.apiAccess.geminiHours, used: 0 },
-            claude: { allowed: planConfig.apiAccess.claudeHours, used: 0 },
-        },
+        ...subscriptionUsage(planConfig),
         monthlyAmount: planConfig.monthlyAmountINR,
         billing: planConfig.billing,
         setupFee: planConfig.setupFeeINR,
         cycleCount: 1,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
-    };
-}
-
-/**
- * Reset period usage counters for a new billing cycle.
- */
-function buildPeriodResetUpdate(tier) {
-    const planConfig = SUBSCRIPTION_TIERS[tier];
-    if (!planConfig) return {};
-
-    return {
-        computeUsage: {
-            totalAllowed: planConfig.computeHours.total,
-            usedThisPeriod: 0,
-            firstHalfUsed: 0,
-            secondHalfUsed: 0,
-        },
-        apiUsage: {
-            gpt: { allowed: planConfig.apiAccess.gptHours, used: 0 },
-            gemini: { allowed: planConfig.apiAccess.geminiHours, used: 0 },
-            claude: { allowed: planConfig.apiAccess.claudeHours, used: 0 },
-        },
     };
 }
 
@@ -111,6 +80,15 @@ export async function POST(request) {
     }
 
     const { event: eventType, payload } = event;
+    if (eventType === "payment.captured") {
+        try {
+            await activateAnnualCheckout(getAdminDb(), payload?.payment?.entity);
+            return new Response("OK", { status: 200 });
+        } catch (error) {
+            console.error("Annual Cloud payment webhook failed", error.code || error.name);
+            return new Response("Payment processing failed", { status: 500 });
+        }
+    }
     const entity = payload?.subscription?.entity;
     const subscriptionId = entity?.id;
 
@@ -137,13 +115,14 @@ export async function POST(request) {
                             to: notes.email,
                             name: notes.name,
                             action: "activated",
-                            planName: tierNames[notes.tier] || doc.tier,
+                            planName: tierNames[doc.tier] || doc.tier,
+                            billing: doc.billing,
                             subscriptionId,
                         });
                     }
                 } else {
-                    // Document already exists (edge case) — just activate it.
-                    const { tier, billing } = subSnap.data();
+                    const { tier, billing, status } = subSnap.data();
+                    if (status === "active") break;
                     await subRef.update({
                         status: "active",
                         activatedAt: FieldValue.serverTimestamp(),
@@ -151,50 +130,63 @@ export async function POST(request) {
                         currentPeriodEnd: subscriptionPeriodEnd(entity, getPlan(tier, billing)),
                         cycleCount: FieldValue.increment(1),
                         updatedAt: FieldValue.serverTimestamp(),
-                        ...(tier ? buildPeriodResetUpdate(tier) : {}),
+                        ...(getPlan(tier, billing) ? subscriptionUsage(getPlan(tier, billing)) : {}),
                     });
                 }
                 break;
             }
 
             case "subscription.charged": {
-                const subSnap = await subRef.get();
-                if (!subSnap.exists) break;
+                const charge = payload.payment?.entity;
+                if (charge?.status !== "captured") break;
+                const receipt = await db.runTransaction(async (tx) => {
+                    const saved = (await tx.get(subRef)).data();
+                    if (saved?.lastPaymentId === charge.id) return null;
+                    const record = saved || buildNewSubscriptionDoc(subscriptionId, entity, entity.notes);
+                    if (!record) return null;
 
-                const chargeEntity = payload.payment?.entity;
-                if (chargeEntity?.status === "captured") {
-                    const subData = subSnap.data();
-                    const pending = subData.pendingTierChange;
+                    const pending = record.pendingTierChange;
                     const applied = pending?.razorpayPlanId && pending.razorpayPlanId === entity.plan_id;
-                    const tier = applied ? pending.to : subData.tier;
-                    const billing = applied ? pending.billing : subData.billing;
-                    await subRef.update({
-                        cycleCount: FieldValue.increment(1),
+                    const tier = applied ? pending.to : record.tier;
+                    const billing = applied ? pending.billing : record.billing;
+                    const plan = getPlan(tier, billing);
+                    const periodEnd = subscriptionPeriodEnd(entity, plan);
+                    const newCycle = Date.parse(periodEnd) > Date.parse(record.currentPeriodEnd);
+                    const payment = {
+                        cycleCount: Math.max(record.cycleCount || 1, entity.paid_count || (newCycle ? (record.cycleCount || 0) + 1 : 1)),
+                        lastPaymentId: charge.id,
                         lastChargedAt: FieldValue.serverTimestamp(),
-                        lastChargeAmount: chargeEntity.amount,
-                        currentPeriodStart: FieldValue.serverTimestamp(),
-                        currentPeriodEnd: subscriptionPeriodEnd(entity, getPlan(tier, billing)),
-                        ...(applied && {
-                            tier, billing, monthlyAmount: pending.monthlyAmount,
-                            razorpayPlanId: entity.plan_id, pendingTierChange: FieldValue.delete(),
-                        }),
+                        lastChargeAmount: charge.amount,
                         updatedAt: FieldValue.serverTimestamp(),
-                        ...(tier ? buildPeriodResetUpdate(tier) : {}),
-                    });
-                    // Send billing receipt email
-                    sendSubscriptionEmailSafe({
-                        to: subData.email,
-                        name: subData.name,
-                        action: "charged",
-                        planName: tierNames[tier] || tier,
-                        subscriptionId,
-                        amount: chargeEntity.amount,
-                    });
-                }
+                    };
+                    if (!saved) {
+                        tx.create(subRef, { ...record, ...payment });
+
+                    } else if (newCycle || applied) {
+                        tx.update(subRef, {
+                            ...payment,
+                            currentPeriodStart: entity.current_start > 0 ? new Date(entity.current_start * 1000).toISOString() : new Date().toISOString(),
+                            currentPeriodEnd: periodEnd,
+                            ...(applied && {
+                                tier, billing, monthlyAmount: pending.monthlyAmount,
+                                razorpayPlanId: entity.plan_id, pendingTierChange: FieldValue.delete(),
+                            }),
+                            ...(plan && subscriptionUsage(plan)),
+                        });
+                    } else {
+                        tx.update(subRef, payment);
+                    }
+                    return { email: record.email, name: record.name, tier, billing };
+                });
+                if (receipt) sendSubscriptionEmailSafe({
+                    to: receipt.email, name: receipt.name, billing: receipt.billing, action: "charged",
+                    planName: tierNames[receipt.tier] || receipt.tier, subscriptionId, amount: charge.amount,
+                });
                 break;
             }
 
             case "subscription.completed": {
+                if (!(await subRef.get()).exists) break;
                 await subRef.update({
                     status: "completed",
                     completedAt: FieldValue.serverTimestamp(),

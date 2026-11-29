@@ -19,7 +19,7 @@ import {
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { apiUrl } from "@/lib/api";
-import { billingLabel, getPlan, STARTER_BILLING_OPTIONS, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { billingLabel, CLOUD_MODEL_GROUPS, getPlan, STARTER_BILLING_OPTIONS, VALID_TIERS } from "@/lib/server/subscription-plans";
 
 const statusColors = {
     active: "text-emerald-600 bg-emerald-50/85 border-emerald-200",
@@ -145,6 +145,7 @@ export default function DashboardPage() {
     const planConfig = subscription ? getPlan(subscription.tier, subscription.billing) : null;
     const isActive = subscription?.status === "active";
     const isPaused = subscription?.status === "paused";
+    const annual = subscription?.billing === "annual";
     const otherPlans = VALID_TIERS.filter((tier) => tier !== subscription?.tier).flatMap((tier) =>
         tier === "base" ? STARTER_BILLING_OPTIONS.map(({ id }) => getPlan(tier, id)) : [getPlan(tier)]);
 
@@ -243,7 +244,7 @@ export default function DashboardPage() {
                                     <h3 className="mb-6 text-lg font-bold text-slate-950">Billing Details</h3>
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm text-slate-600">Recurring fee</span>
+                                            <span className="text-sm text-slate-600">{annual ? "Prepaid annual fee" : "Recurring fee"}</span>
                                             <span className="font-bold text-slate-950">
                                                 INR {subscription.monthlyAmount?.toLocaleString("en-IN")} / {billingLabel(subscription.tier, subscription.billing)}
                                             </span>
@@ -286,6 +287,9 @@ export default function DashboardPage() {
                                     <h3 className="mb-6 flex items-center gap-2 text-lg font-bold text-slate-950">
                                         <Cpu size={20} className="text-primary" /> Compute Usage
                                     </h3>
+                                    {annual && subscription.usagePeriodEnd && <p className="mb-4 text-sm text-[var(--muted)]">
+                                        Monthly allowances refresh on {new Date(subscription.usagePeriodEnd).toLocaleDateString("en-IN")}
+                                    </p>}
                                     {subscription.computeUsage ? (
                                         <div className="space-y-4">
                                             <UsageBar
@@ -297,13 +301,13 @@ export default function DashboardPage() {
                                             {planConfig.computeHours.restricted && (
                                                 <>
                                                     <UsageBar
-                                                        label="First Half (1st–15th)"
+                                                        label={subscription.billing === "monthly" ? "First 15 days" : "First half"}
                                                         used={subscription.computeUsage.firstHalfUsed || 0}
                                                         total={planConfig.computeHours.perHalf}
                                                         unit="hrs"
                                                     />
                                                     <UsageBar
-                                                        label="Second Half (16th–end)"
+                                                        label={subscription.billing === "monthly" ? "Remainder of cycle" : "Second half"}
                                                         used={subscription.computeUsage.secondHalfUsed || 0}
                                                         total={planConfig.computeHours.perHalf}
                                                         unit="hrs"
@@ -329,25 +333,10 @@ export default function DashboardPage() {
                                     </h3>
                                     {subscription.apiUsage ? (
                                         <div className="grid gap-6 md:grid-cols-3">
-                                            <ApiUsageCard
-                                                name="ChatGPT"
-                                                used={subscription.apiUsage.gpt?.used || 0}
-                                                allowed={subscription.apiUsage.gpt?.allowed || 0}
-                                                active={planConfig.apiAccess.gpt}
-                                            />
-                                            <ApiUsageCard
-                                                name="Google Gemini"
-                                                used={subscription.apiUsage.gemini?.used || 0}
-                                                allowed={subscription.apiUsage.gemini?.allowed || 0}
-                                                active={planConfig.apiAccess.gemini}
-                                            />
-                                            <ApiUsageCard
-                                                name="Claude"
-                                                used={subscription.apiUsage.claude?.used || 0}
-                                                allowed={subscription.apiUsage.claude?.allowed || 0}
-                                                active={planConfig.apiAccess.claude}
-                                                unlimited={planConfig.apiAccess.claude && planConfig.apiAccess.claudeHours === 0}
-                                            />
+                                            {CLOUD_MODEL_GROUPS.map(({ key, name }) => (
+                                                <ApiUsageCard key={key} name={name} used={subscription.apiUsage[key]?.used ?? 0}
+                                                    allowed={subscription.apiUsage[key]?.allowed ?? planConfig.apiHours[key]} />
+                                            ))}
                                         </div>
                                     ) : (
                                         <p className="text-sm text-slate-500">API usage data will appear after activation.</p>
@@ -358,8 +347,10 @@ export default function DashboardPage() {
                             {/* Actions */}
                             <Card id="manage-subscription" hover={false} className="scroll-mt-24 glass-surface-strong">
                                 <h3 className="mb-6 text-lg font-bold text-slate-950">Manage Subscription</h3>
+                                {annual && <p className="mb-4 text-sm text-[var(--muted)]">This is a prepaid annual term. You can buy another term after the current one ends.</p>}
                                 <div className="flex flex-wrap gap-3">
-                                    {(isActive || isPaused) && (
+                                    {annual && !isActive && <Button href={`/dev/cloud/checkout?tier=${subscription.tier}&billing=annual`}>Renew annual plan</Button>}
+                                    {(isActive || isPaused) && !annual && (
                                         <Button
                                             onClick={() => setShowTierModal(true)}
                                             variant="secondary"
@@ -368,7 +359,7 @@ export default function DashboardPage() {
                                             <RefreshCw size={16} /> Change Plan
                                         </Button>
                                     )}
-                                    {isActive && (
+                                    {isActive && !annual && (
                                         <Button
                                             onClick={() => handleAction("pause")}
                                             variant="secondary"
@@ -378,7 +369,7 @@ export default function DashboardPage() {
                                             Pause
                                         </Button>
                                     )}
-                                    {isPaused && (
+                                    {isPaused && !annual && (
                                         <Button
                                             onClick={() => handleAction("resume")}
                                             variant="primary"
@@ -388,7 +379,7 @@ export default function DashboardPage() {
                                             Resume
                                         </Button>
                                     )}
-                                    {(isActive || isPaused) && (
+                                    {(isActive || isPaused) && !annual && (
                                         <Button
                                             onClick={() => handleAction("cancel")}
                                             variant="outline"
@@ -475,32 +466,10 @@ function UsageBar({ label, used, total, unit }) {
     );
 }
 
-function ApiUsageCard({ name, used, allowed, active, unlimited }) {
-    if (!active) {
-        return (
-            <div className="rounded-xl border-2 border-[var(--border-soft)] p-4 text-center opacity-50">
-                <p className="text-sm font-bold text-slate-500">{name}</p>
-                <p className="mt-1 text-xs text-slate-400">Not included in your plan</p>
-            </div>
-        );
-    }
-
+function ApiUsageCard({ name, used, allowed }) {
     return (
-        <div className="rounded-xl border-2 border-[var(--border)] bg-[var(--surface-strong)] p-4">
-            <p className="text-sm font-bold text-slate-950">{name}</p>
-            {unlimited ? (
-                <p className="mt-1 text-xs font-medium text-emerald-600">Unlimited Access</p>
-            ) : (
-                <>
-                    <p className="mt-1 text-xs text-slate-500">{used} / {allowed} hours used</p>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                        <div
-                            className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
-                            style={{ width: `${allowed > 0 ? Math.min((used / allowed) * 100, 100) : 0}%` }}
-                        />
-                    </div>
-                </>
-            )}
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-strong)] p-4">
+            <UsageBar label={name} used={used} total={allowed} unit="hrs" />
         </div>
     );
 }

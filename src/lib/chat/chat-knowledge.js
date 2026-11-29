@@ -4,9 +4,15 @@
  * Each entry: { texts (array, picked randomly), quickReplies, cards?, links? }
  */
 
-import { STARTER_BILLING_OPTIONS } from "../server/subscription-plans";
+import { getPlan, OPEN_WEIGHT_MODELS, STARTER_BILLING_OPTIONS } from "../server/subscription-plans";
 
 const starterPricing = STARTER_BILLING_OPTIONS.map(({ label, amountINR }) => `₹${amountINR.toLocaleString("en-IN")} / ${label}`).join(" or ");
+const cloudPrice = (amount) => `₹${amount.toLocaleString("en-IN")}`;
+const pro = getPlan("medium");
+const enterprise = getPlan("highest");
+const proAnnual = getPlan("medium", "annual");
+const enterpriseAnnual = getPlan("highest", "annual");
+
 
 // Helper: pick random from array
 function pick(arr) {
@@ -62,7 +68,7 @@ export const KNOWLEDGE = {
 
   service_ai: {
     texts: [
-      "Our AI solutions team builds intelligent systems:\n\n• **Machine Learning Models** — custom trained for your data\n• **NLP** — text analysis, chatbots, sentiment analysis\n• **Computer Vision** — image recognition, object detection\n• **Predictive Analytics** — forecasting, recommendations\n• **AI Assistants** — custom chatbots and automation\n\nWe also offer AI model access through our DEV∞ Cloud platform (GPT-4o, Gemini, Claude, Llama).",
+      "Our AI solutions team builds intelligent systems:\n\n• **Machine Learning Models** — custom trained for your data\n• **NLP** — text analysis, chatbots, sentiment analysis\n• **Computer Vision** — image recognition, object detection\n• **Predictive Analytics** — forecasting, recommendations\n• **AI Assistants** — custom chatbots and automation\n\nWe also offer AI model access through our DEV∞ Cloud platform (OpenAI, Gemini, Claude and open-weight models).",
     ],
     quickReplies: ["Cloud AI Access", "Start a Project", "Our Services"],
   },
@@ -189,26 +195,26 @@ export const KNOWLEDGE = {
 
   cloud_plans: {
     texts: [
-      `DEV∞ Cloud gives you compute power + AI model access. We have 3 subscription tiers:\n\n• **Starter** — ${starterPricing} (300 compute hrs per cycle)\n• **Pro** — ₹12,900 / month (600 hrs + AI models)\n• **Enterprise** — ₹17,900 / month (1000 hrs + dedicated GPU + Claude)\n\nAll plans include open-source LLM access (Llama 3.3 70B). Pro and above get GPT-4o, Gemini, and more.`,
+      `Starter offers ${starterPricing}. Pro costs ${cloudPrice(pro.monthlyAmountINR)} per month or ${cloudPrice(proAnnual.monthlyAmountINR)} annually. Enterprise costs ${cloudPrice(enterprise.monthlyAmountINR)} per month or ${cloudPrice(enterpriseAnnual.monthlyAmountINR)} annually. All plans include compute, open-weight LLMs and separate OpenAI, Gemini and Claude allowances.`,
     ],
     quickReplies: ["Starter Details", "Pro Plan", "Enterprise", "Rent Instead"],
     cards: [
       { title: "Starter", desc: starterPricing, link: "/dev/cloud#starter", cta: "View" },
-      { title: "Pro", desc: "₹12,900/mo — 600 hrs + AI models", link: "/dev/cloud#pro", cta: "View" },
+      { title: "Pro", desc: "₹10,000/mo — 800 compute hours", link: "/dev/cloud#pro", cta: "View" },
       { title: "Enterprise", desc: "₹17,900/mo — 1000 hrs + GPU", link: "/dev/cloud#enterprise", cta: "View" },
     ],
   },
 
   cloud_pricing: {
     texts: [
-      `Here's a quick pricing overview:\n\n**Subscriptions:**\n• Starter — ${starterPricing} + ₹100 setup\n• Pro — ₹12,900/month + ₹1,000 setup\n• Enterprise — ₹17,900/month + ₹1,200 setup\n\n**Rentals (pay-per-use):**\n• ₹1 upfront (non-refundable)\n• ₹10 per actual compute hour (₹200/20 hours is reference pricing only)\n• Durations: 1, 3, 7, 15, or 30 days\n\n**Quick Start (priority service):**\n• ₹99 one-time — response under 48 hours`,
+      `Starter costs ${starterPricing} plus ₹100 setup. Pro is ₹10,000 per month or ₹1,08,000 per year, plus ₹954 setup. Enterprise is ₹17,900 per month or ₹1,93,320 per year, plus ₹1,200 setup. Annual terms are prepaid and refresh quotas monthly. Compute rentals cost ₹10 per actual usage hour with a ₹1 upfront charge.`,
     ],
     quickReplies: ["View Cloud Plans", "Rent Cloud", "Start a Project"],
   },
 
   cloud_starter: {
     texts: [
-      `**Starter Plan** — ${starterPricing} + ₹100 one-time setup\n\n• 300 compute hours (split 150 + 150 per half-cycle)\n• Standard Cloud VM engine\n• Open-source LLM access (Llama 3.3 70B)\n• Basic metrics dashboard\n• Standard email support\n• Up to 12 billing cycles at your chosen interval\n\nGreat for trying out the platform or light workloads. No OpenAI/Gemini access at this tier.`,
+      `Starter is ${starterPricing} plus ₹100 setup. The 15-day option includes 300 compute hours, 150 per half. Monthly Starter has 650 hours, 325 for the first 15 days and 325 for the rest. Both include 100 hours each for OpenAI, Gemini and Claude per selected cycle.`,
     ],
     quickReplies: ["Upgrade to Pro", "Rent Instead", "Start a Project"],
     cards: [
@@ -218,17 +224,17 @@ export const KNOWLEDGE = {
 
   cloud_pro: {
     texts: [
-      "**Pro Plan** — ₹12,900 / month + ₹1,000 one-time setup\n\n• 600 unrestricted compute hours / month\n• High-Throughput Node engine\n• **OpenAI GPT-4o & o1** — 250 hrs quota\n• **Google Gemini 2.0 Flash & 1.5 Pro** — 450 hrs quota\n• Open-source LLMs (Llama 3.3 70B)\n• Advanced telemetry dashboard\n• Priority chat & email support\n\nOur most popular plan — best value for developers and teams.",
+      `Pro includes 800 compute hours, 250 OpenAI hours, 300 Gemini hours, and 250 Claude hours per month. It costs ₹10,000 monthly or ₹1,08,000 prepaid annually, with a ₹954 setup fee.`,
     ],
     quickReplies: ["Enterprise Plan", "Subscribe Now", "Compare All Plans"],
     cards: [
-      { title: "Get Pro Plan", desc: "₹12,900/mo — best value for teams", link: "/dev/cloud", cta: "Subscribe" },
+      { title: "Get Pro Plan", desc: "₹10,000/mo — 800 compute hours", link: "/dev/cloud", cta: "Subscribe" },
     ],
   },
 
   cloud_enterprise: {
     texts: [
-      "**Enterprise Plan** — ₹17,900 / month + ₹1,200 one-time setup\n\n• 1,000 dedicated compute hours / month\n• Bare-Metal / Dedicated engine\n• **OpenAI GPT** — 250 hrs quota\n• **Google Gemini** — 450 hrs quota\n• **Anthropic Claude 3.5 Sonnet & Opus** — Full Enterprise Access\n• Open-source LLMs + **Dedicated NVIDIA GPU** acceleration\n• MATLAB Suite included\n• Enterprise telemetry dashboard\n• 24/7 Priority SLA + Lead Engineer support\n\nThe full powerhouse for demanding workloads.",
+      `Enterprise includes 1,000 compute hours, 400 OpenAI hours, 400 Gemini hours, and 350 Claude hours per month, plus dedicated GPU access. It costs ₹17,900 monthly or ₹1,93,320 prepaid annually, with a ₹1,200 setup fee.`,
     ],
     quickReplies: ["Subscribe Now", "Pro Plan", "Contact Sales"],
     cards: [
@@ -249,7 +255,7 @@ export const KNOWLEDGE = {
 
   cloud_compare: {
     texts: [
-      "Here's a side-by-side comparison:\n\n| Feature | Starter | Pro | Enterprise |\n|---|---|---|---|\n| Compute | 300 hrs/15d | 600 hrs/mo | 1000 hrs/mo |\n| Engine | Standard VM | High-Throughput | Bare-Metal/GPU |\n| Llama 3.3 | ✅ | ✅ | ✅ |\n| GPT-4o/o1 | ❌ | 250 hrs | 250 hrs |\n| Gemini | ❌ | 450 hrs | 450 hrs |\n| Claude | ❌ | ❌ | ✅ Full |\n| Setup Fee | ₹100 | ₹1,000 | ₹1,200 |\n\n**Bottom line:** Starter for trying out, Pro for serious development, Enterprise for AI-heavy workloads.",
+      `Monthly compute and OpenAI / Gemini / Claude hours: Pro gives 800 and 250 / 300 / 250. Enterprise gives 1,000 and 400 / 400 / 350. Starter gives 300 compute hours over 15 days or 650 per month plus 100 hours for each AI provider per selected cycle.`,
     ],
     quickReplies: ["Subscribe Now", "Rent Instead", "Contact Sales"],
   },
@@ -258,21 +264,21 @@ export const KNOWLEDGE = {
 
   cloud_faq_compute: {
     texts: [
-      "**Compute hours** represent your dedicated execution runtime on our cloud infrastructure.\n\n• **Starter:** 300 hours split into two 150-hour halves per billing cycle\n• **Pro & Enterprise:** Unrestricted monthly pools that reset every 30 days\n\nYour usage is tracked in real-time on your cloud dashboard. Unused hours don't roll over.",
+      "Starter gives 300 compute hours per 15-day cycle or 650 per month. The 15-day option splits 150 + 150. Monthly Starter splits 325 + 325. Pro gives 800 and Enterprise gives 1,000 hours per month. Annual plans also refresh allowances monthly.",
     ],
     quickReplies: ["Pause Subscription", "AI Model Access", "View Plans"],
   },
 
   cloud_faq_pause: {
     texts: [
-      "**Yes, you can pause and resume your subscription at any time** through the Cloud Dashboard.\n\n• Pausing freezes your runtime counter and billing\n• Your configuration and data are preserved\n• Resume reactivates everything where you left off\n\nNo penalty for pausing — you only pay for active periods.",
+      "Manage pause and resume for eligible recurring plans from the Cloud Dashboard. Prepaid annual terms run to their end date. Contact support for help with an active annual term.",
     ],
     quickReplies: ["Upgrade Plan", "Cloud Plans", "Contact Support"],
   },
 
   cloud_faq_ai: {
     texts: [
-      "**AI Model API access** works through a unified API gateway:\n\n• Active subscription gives you API gateway keys in your dashboard\n• Connect to GPT-4o, Gemini, Claude, Llama — all through one endpoint\n• No need for separate provider accounts or API keys\n\n**Model availability by plan:**\n• **Starter:** Llama 3.3 70B only\n• **Pro:** GPT-4o/o1 (250 hrs) + Gemini Flash/Pro (450 hrs) + Llama\n• **Enterprise:** Everything in Pro + Claude 3.5 Sonnet/Opus + Dedicated GPU",
+      `The Cloud model lineup includes GPT-6 and GPT-6.2 Astra and Sol, Gemini 4 Hydrogen and Neon, Claude Opus and Sonnet 5.5, and open-weight models such as ${OPEN_WEIGHT_MODELS.join(", ")}. Provider allowances apply across that provider’s models. Contact support to confirm access for your account.`,
     ],
     quickReplies: ["Pro Plan", "Enterprise Plan", "Cloud Plans"],
   },
@@ -286,7 +292,7 @@ export const KNOWLEDGE = {
 
   cloud_faq_upgrade: {
     texts: [
-      "You can **upgrade or downgrade your plan anytime** from the Cloud Dashboard.\n\n• Changes are scheduled for your next renewal\n• **Starter:** changes take effect at the next 15-day or monthly renewal, depending on your billing period\n• **Pro/Enterprise:** changes take effect at the monthly renewal\n• No penalty or extra fees for switching\n\nThe new pricing applies from the next billing cycle.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["View Plans", "Cloud Dashboard", "Contact Us"],
   },
@@ -295,7 +301,7 @@ export const KNOWLEDGE = {
 
   quick_start: {
     texts: [
-      "**Quick Start** is our priority service for ₹99 (non-refundable):\n\n• Response within **48 hours**\n• Direct engineer communication\n• Priority queue — jump ahead of standard requests\n• Available for Web, Android, and Custom Software projects\n\nIt's the fastest way to get your project started with us.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Start Quick Start", "Start a Project", "Cloud Plans"],
     cards: [
@@ -307,14 +313,14 @@ export const KNOWLEDGE = {
 
   about_company: {
     texts: [
-      "**DEV Infinity** is a modern engineering agency — we call ourselves \"Software Builders.\"\n\n**Our mission:** To fuel businesses with high-performance technology. We push for sharper execution and better product clarity.\n\n**By the numbers:**\n• 50+ projects delivered\n• 98% client satisfaction\n• 24/7 support available\n\nWe build web apps, payment flows, dashboards, and automations for teams that need momentum — without the generic agency fog.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Our Services", "Portfolio", "Start a Project"],
   },
 
   portfolio: {
     texts: [
-      "Here are some projects we've delivered:\n\n• **FinTech Dashboard** — Next.js, WebSocket, PostgreSQL\n• **HealthVote (Mobile App)** — React Native, Node.js, MongoDB\n• **Nexus CRM (SaaS)** — Vue.js, Python, TensorFlow\n• **EduLearn Platform** — Next.js, AWS, Redis\n• **LogiTrack (Enterprise)** — React, GraphQL, Kubernetes\n• **CryptoWallet (Web3)** — React, Web3.js, Solidity\n\nEach project was built end-to-end by our team.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Start a Project", "Our Services", "Contact Us"],
   },
@@ -323,14 +329,14 @@ export const KNOWLEDGE = {
 
   contact: {
     texts: [
-      "I can help you reach the team right here! I can collect your message and make sure it gets to the right person.\n\n**Or reach out directly:**\n• Email: devsoftwarestudios@gmail.com\n• Response time: within 24 hours\n\nWant me to take a message for you?",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Send a Message", "Start a Project", "Cloud Plans"],
   },
 
   project_request: {
     texts: [
-      "Great to hear you're interested in working with us! I can walk you through it quickly.\n\nWhat type of project are you looking to build?",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Web Platform", "Mobile App", "Custom Software", "AI Solution"],
     action: "start_project_flow",
@@ -338,7 +344,7 @@ export const KNOWLEDGE = {
 
   whatsapp: {
     texts: [
-      "You can reach us directly on WhatsApp for a quick conversation:\n\n• **Phone/WhatsApp:** +91 99079 58859\n• We typically respond within an hour during business hours\n\nOr I can collect your details here and have the team reach out to you.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Send a Message", "Start a Project", "Our Services"],
     cards: [
@@ -348,7 +354,7 @@ export const KNOWLEDGE = {
 
   support_help: {
     texts: [
-      "If you're experiencing an issue or need technical support:\n\n• **Email us** at devsoftwarestudios@gmail.com with details\n• **Cloud Dashboard issues** — mention your registered email\n• **Payment issues** — include your order ID if you have one\n\nWe typically resolve support requests within 24 hours. For urgent cloud issues, Pro and Enterprise subscribers get priority support.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Cloud Dashboard", "Contact Us", "WhatsApp"],
   },
@@ -357,7 +363,7 @@ export const KNOWLEDGE = {
 
   terms: {
     texts: [
-      "Our Terms of Service cover:\n\n• Services (software dev + cloud)\n• Quick Start & payment terms\n• Cloud subscription & rental terms\n• Billing, cancellation, and acceptable use\n• Intellectual property ownership\n• Limitation of liability\n\nYou can read the full terms on our website.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Read Full Terms", "Privacy Policy", "Contact Us"],
     links: { "Read Full Terms": "/dev/terms" },
@@ -365,7 +371,7 @@ export const KNOWLEDGE = {
 
   privacy: {
     texts: [
-      "Our Privacy Policy covers how we collect, use, and protect your personal data. We follow industry-standard practices for data security and comply with applicable regulations.\n\nYou can read the complete policy on our website.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Read Privacy Policy", "Terms of Service", "Contact Us"],
     links: { "Read Privacy Policy": "/dev/privacy-policy", "Terms of Service": "/dev/terms" },
@@ -375,7 +381,7 @@ export const KNOWLEDGE = {
 
   navigation: {
     texts: [
-      "I can help you find what you're looking for! Where would you like to go?",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Services", "Cloud Plans", "About Us", "Contact"],
   },
@@ -384,7 +390,7 @@ export const KNOWLEDGE = {
 
   human_handoff: {
     texts: [
-      "I'd like to connect you with our team for a more personal conversation.\n\nYou can:\n• **Email** us at devsoftwarestudios@gmail.com\n• **WhatsApp** us at +91 99079 58859\n• **Fill the contact form** on our website\n\nWe typically respond within a few hours during business time.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
     ],
     quickReplies: ["Send a Message", "WhatsApp", "Contact Page"],
     cards: [
@@ -397,7 +403,7 @@ export const KNOWLEDGE = {
 
   service_ecommerce: {
     texts: [
-      "We build complete e-commerce solutions tailored to your business:\n\n• **Storefront:** Custom product catalogs, search, filters, wishlists\n• **Checkout & Payments:** Razorpay, Stripe, UPI, net banking integration\n• **Inventory:** Real-time stock management, low-stock alerts\n• **Admin Panel:** Order management, analytics, customer insights\n• **Performance:** Sub-2s page loads, CDN-optimized assets\n\nWe have built e-commerce platforms for retail, D2C brands, and service businesses.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Our e-commerce development covers everything from storefront to checkout:\n\n• Custom storefronts with Next.js for SEO-optimized product pages\n• Secure payment integration (Razorpay, Stripe, UPI)\n• Real-time inventory tracking and order management\n• Admin dashboards with sales analytics\n• Mobile-responsive design that converts\n\nWe build on modern stacks: Next.js + Node.js + PostgreSQL, optimized for speed.",
       "Looking for an online store? We build end-to-end e-commerce platforms:\n\n• **Frontend:** Next.js or React with server-side rendering\n• **Backend:** Node.js or Python with REST/GraphQL APIs\n• **Database:** PostgreSQL for products/orders, Redis for sessions\n• **Payments:** Razorpay, Stripe, UPI, net banking\n• **Admin:** Full-featured dashboard for managing products, orders, and customers\n\nWant to discuss your e-commerce project?",
     ],
@@ -406,7 +412,7 @@ export const KNOWLEDGE = {
 
   service_api: {
     texts: [
-      "API development is one of our core strengths. We build:\n\n• **REST APIs** — Clean, documented, versioned endpoints with OpenAPI specs\n• **GraphQL APIs** — Flexible queries for complex data requirements\n• **WebSocket APIs** — Real-time bidirectional communication\n• **Third-party integrations** — Payment gateways, CRMs, email services, analytics\n• **API gateways** — Rate limiting, auth, caching, monitoring\n\nEvery API we ship comes with documentation, error handling, and authentication built in.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Need APIs? We design and build robust API solutions:\n\n• RESTful and GraphQL APIs with full documentation\n• Authentication (JWT, OAuth 2.0, API keys)\n• Rate limiting, caching, and request validation\n• Database design and optimization for API performance\n• Third-party service integrations\n\nWhether you need a public API or internal microservices, we have got you covered.",
     ],
     quickReplies: ["Start a Project", "Our Tech Stack", "Contact Us"],
@@ -414,7 +420,7 @@ export const KNOWLEDGE = {
 
   service_devops: {
     texts: [
-      "We handle DevOps and deployment as part of our delivery:\n\n• **CI/CD pipelines** — Automated testing and deployment with GitHub Actions\n• **Containerization** — Docker for consistent environments\n• **Cloud hosting** — Vercel, AWS, GCP, or your preferred provider\n• **Domain & SSL** — HTTPS setup, custom domains\n• **Monitoring** — Uptime checks, error tracking, performance metrics\n• **Backups** — Automated database backups with point-in-time recovery\n\nYou get a production-ready deployment on day one.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "DevOps is baked into every project we deliver:\n\n• Automated CI/CD with GitHub Actions or similar\n• Docker containerization for consistent deployments\n• Production and staging environments\n• SSL, domain configuration, and CDN setup\n• Monitoring and alerting for uptime\n\nWe handle the infrastructure so you can focus on your business.",
     ],
     quickReplies: ["Start a Project", "Our Process", "Cloud Plans"],
@@ -422,7 +428,7 @@ export const KNOWLEDGE = {
 
   service_maintenance: {
     texts: [
-      "Post-launch support is included with every project we deliver. Here is what you get:\n\n• **30-day free bug fixes** after delivery for any issues found\n• **Performance monitoring** — We set up error tracking and alerting\n• **Knowledge transfer** — Documentation, code walkthroughs\n• **Optional retainer** — Ongoing monthly support for feature additions\n\nIf something breaks within the first month, we fix it free of charge.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "We do not disappear after delivery. Our support model:\n\n• **30-day warranty** — Free bug fixes for any post-launch issues\n• **Documentation** — Full project docs, deployment guides, API references\n• **Code handover** — Clean, commented code you own 100%\n• **Ongoing support** — Available on retainer for continued maintenance\n\nMost of our clients continue working with us long after the initial delivery.",
     ],
     quickReplies: ["Start a Project", "Pricing", "Contact Us"],
@@ -430,7 +436,7 @@ export const KNOWLEDGE = {
 
   service_dashboard: {
     texts: [
-      "Dashboards and admin panels are one of our specialties. We build:\n\n• **Analytics dashboards** — Real-time charts, KPIs, data visualization\n• **Admin panels** — Content management, user management, settings\n• **Financial dashboards** — Revenue tracking, expense reports, forecasts\n• **Real-time updates** — WebSocket-powered live data feeds\n\nWe use charting libraries like ECharts, Recharts, or D3.js depending on complexity.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "We create powerful, real-time dashboards:\n\n• Real-time data visualization with ECharts or Recharts\n• Responsive layouts that work on desktop and tablet\n• Role-based access control for different user types\n• Export to CSV/PDF functionality\n• Custom filters, date ranges, and drill-down views\n\nWhether it is internal tools or client-facing analytics, we deliver polished dashboards.",
     ],
     quickReplies: ["Start a Project", "Our Portfolio", "Contact Us"],
@@ -438,7 +444,7 @@ export const KNOWLEDGE = {
 
   service_automation: {
     texts: [
-      "Automation is where we deliver the most ROI for clients. We build:\n\n• **Workflow automation** — Automate repetitive business processes\n• **Email automation** — Triggered campaigns, drip sequences, notifications\n• **Data pipelines** — ETL, data sync between systems, scheduled reports\n• **Document automation** — Invoice generation, report creation, compliance docs\n\nAutomation typically pays for itself within the first 2-3 months.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Looking to automate workflows? Here is what we can do:\n\n• Identify repetitive processes in your business\n• Design automated workflows with proper error handling\n• Integrate with your existing tools (email, CRM, spreadsheets)\n• Build dashboards to monitor automation performance\n\nTell us what you want to automate and we will suggest the best approach.",
     ],
     quickReplies: ["Start a Project", "Pricing", "Contact Us"],
@@ -446,7 +452,7 @@ export const KNOWLEDGE = {
 
   service_web3: {
     texts: [
-      "Yes, we work with Web3 and blockchain technologies:\n\n• **Smart contracts** — Solidity development, testing, deployment\n• **DApps** — Decentralized applications with Web3.js/Ethers.js\n• **Token creation** — ERC-20, ERC-721 token standards\n• **Wallet integration** — MetaMask, WalletConnect, Coinbase Wallet\n• **NFT platforms** — Minting, marketplace, metadata management\n\nWe have built crypto wallets and DeFi interfaces for clients.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "We have experience building decentralized applications:\n\n• Smart contracts in Solidity with full test coverage\n• React/Next.js frontends with Web3 wallet integration\n• NFT marketplaces and token-gated content\n• DeFi dashboards with real-time blockchain data\n\nWe can help you go from concept to deployed contract.",
     ],
     quickReplies: ["Start a Project", "Our Portfolio", "Contact Us"],
@@ -454,7 +460,7 @@ export const KNOWLEDGE = {
 
   payment_methods: {
     texts: [
-      "We accept multiple payment methods:\n\n**For project work:**\n• UPI (GPay, PhonePe, Paytm)\n• Bank transfer (NEFT/IMPS)\n• Razorpay payment links\n• International: PayPal, Wise\n\n**For cloud subscriptions:**\n• Razorpay (credit/debit cards, UPI, net banking)\n• Automated recurring billing\n\nWe send payment links via email for easy checkout.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Here is how you can pay for our services:\n\n• **UPI** — Google Pay, PhonePe, Paytm, or any UPI app\n• **Bank Transfer** — NEFT/IMPS to our account\n• **Razorpay** — Credit card, debit card, net banking via payment link\n• **International** — PayPal or Wise transfer\n\nFor cloud subscriptions, billing is handled automatically through Razorpay.",
     ],
     quickReplies: ["Start a Project", "Get a Quote", "Cloud Plans"],
@@ -462,7 +468,7 @@ export const KNOWLEDGE = {
 
   revisions: {
     texts: [
-      "Our revision policy is straightforward:\n\n• **Per milestone:** Up to 2 rounds of revisions included\n• **Scope changes:** If the change is outside the original brief, we provide a revised estimate\n• **Bug fixes:** Always free, even after delivery (30-day warranty)\n• **Design revisions:** We iterate on designs before development starts\n\nWe believe in getting it right rather than counting revision rounds.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "We want you to be happy with the result. Here is how revisions work:\n\n• 2 rounds of revisions per milestone are included in the price\n• Minor tweaks and bug fixes are always free\n• Major scope changes may need a revised estimate\n• We share progress regularly so there are no surprises\n\nMost projects need very few revisions because we align on requirements upfront.",
     ],
     quickReplies: ["Start a Project", "Contact Us", "Pricing"],
@@ -470,7 +476,7 @@ export const KNOWLEDGE = {
 
   communication: {
     texts: [
-      "Communication is a big part of why clients stick with us:\n\n• **Direct access** — You talk to the engineers building your product, not account managers\n• **Updates** — Progress updates every 2-3 days via your preferred channel\n• **Channels** — WhatsApp, email, Google Meet, or Slack\n• **Transparency** — Real-time progress tracking, no black boxes\n• **Response time** — We reply within a few hours during business hours\n\nNo middlemen, no runaround. Direct communication throughout.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "You will never be in the dark during your project. Here is how we stay in touch:\n\n• Progress updates every 2-3 days\n• Direct WhatsApp chat with your engineer\n• Video calls for demos and reviews\n• Shared project board for task tracking\n\nWe over-communicate rather than under-communicate.",
     ],
     quickReplies: ["Start a Project", "Our Process", "Contact Us"],
@@ -478,7 +484,7 @@ export const KNOWLEDGE = {
 
   deployment_hosting: {
     texts: [
-      "We handle deployment as part of every project delivery:\n\n• **Hosting setup** — Vercel, AWS, GCP, or your preferred provider\n• **Domain & DNS** — Configure your domain, SSL certificates, CDN\n• **CI/CD** — Automated deployments on every code push\n• **Environments** — Separate staging and production setups\n• **Monitoring** — Error tracking, uptime monitoring, performance alerts\n\nYour project goes live production-ready, not just code-complete.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Deployment and hosting are included. Here is our approach:\n\n• We set up the production environment as part of delivery\n• SSL, domain, and CDN configuration included\n• Automated CI/CD pipeline for future updates\n• Staging environment for testing before production\n\nHosting costs (AWS, Vercel, etc.) are typically $5-20/month depending on traffic.",
     ],
     quickReplies: ["Start a Project", "Cloud Plans", "Our Process"],
@@ -486,7 +492,7 @@ export const KNOWLEDGE = {
 
   scalability: {
     texts: [
-      "Scalability is designed into our architecture from day one:\n\n• **Database** — Indexed queries, connection pooling, read replicas when needed\n• **Caching** — Redis for sessions, API responses, and frequently accessed data\n• **CDN** — Static assets served from edge locations globally\n• **Horizontal scaling** — Stateless architecture that can add more instances\n• **Load testing** — We test with projected traffic before launch\n\nWhether you have 100 users or 100,000, the architecture supports it.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "We build systems that grow with your business:\n\n• Modular architecture that allows adding features without rewrites\n• Database optimization for high read/write throughput\n• Caching layers (Redis, CDN) for fast response times\n• Microservices-ready design for complex systems\n\nWe plan for 10x growth from the start so you are not rebuilding in 6 months.",
     ],
     quickReplies: ["Start a Project", "Our Tech Stack", "Contact Us"],
@@ -494,7 +500,7 @@ export const KNOWLEDGE = {
 
   uptime_sla: {
     texts: [
-      "Our uptime and reliability commitment:\n\n• **99.9% uptime target** for all production deployments\n• **Automated monitoring** with instant alerts for downtime\n• **30-minute response time** for critical issues (business hours)\n• **Regular backups** — Daily automated database backups\n• **Incident post-mortems** — Every issue gets a root cause analysis\n\nCloud platform uptime depends on the underlying infrastructure provider.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Here is what we guarantee for uptime and reliability:\n\n• 99.9% uptime target for production applications\n• Automated health checks and error alerting\n• Daily database backups with point-in-time recovery\n• Proactive monitoring, not just reactive fixes\n\nWe set up monitoring before launch so we catch issues before you do.",
     ],
     quickReplies: ["Cloud Plans", "Contact Sales", "Start a Project"],
@@ -502,7 +508,7 @@ export const KNOWLEDGE = {
 
   industries: {
     texts: [
-      "We work across a wide range of industries:\n\n• **Fintech** — Payment flows, dashboards, trading platforms\n• **Healthcare** — Patient portals, appointment systems, HealthVote app\n• **Education** — Learning platforms, assessment tools (EduLearn)\n• **E-commerce** — Online stores, marketplaces, D2C brands\n• **SaaS** — Multi-tenant platforms, subscription systems (Nexus CRM)\n• **Logistics** — Tracking systems, fleet management (LogiTrack)\n• **Real Estate** — Property listings, CRM, booking systems\n\nOur tech is industry-agnostic. We adapt to your domain.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Our experience spans multiple sectors:\n\n• Fintech (dashboards, payment integrations)\n• Healthcare (mobile apps, patient management)\n• Education (online learning platforms)\n• SaaS (CRM, multi-tenant platforms)\n• E-commerce (marketplaces, D2C stores)\n• Logistics (tracking, fleet management)\n\nEach industry has unique requirements and we tailor our approach accordingly.",
     ],
     quickReplies: ["Start a Project", "Our Portfolio", "Contact Us"],
@@ -510,7 +516,7 @@ export const KNOWLEDGE = {
 
   discounts: {
     texts: [
-      "We offer a few ways to get the best value:\n\n• **Quick Start** — Priority service for a one-time fee, ideal for small projects\n• **Bundle pricing** — Get a discount when you combine web + mobile development\n• **Long-term projects** — Larger projects get better per-feature pricing\n• **Referral bonus** — Refer a client and both of you get a discount\n• **Repeat clients** — Returning clients get priority rates\n\nContact us with your project details and we will give you the best quote we can.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Here is how you can get the most competitive pricing:\n\n• Start with Quick Start to get priority onboarding\n• Bundle multiple services (web + mobile + backend) for better rates\n• Long-term engagements get discounted monthly rates\n• Referral program: refer a client and both get 10% off\n\nThe best way to get an accurate price is to tell us about your project.",
     ],
     quickReplies: ["Start a Project", "Get a Quote", "Quick Start"],
@@ -518,7 +524,7 @@ export const KNOWLEDGE = {
 
   internship: {
     texts: [
-      "We are always open to hearing from talented people. Here is how to connect:\n\n• **Email your resume** to devsoftwarestudios@gmail.com\n• **Share your work** — GitHub, portfolio, or any projects you have built\n• **Mention what excites you** — Web, mobile, AI, cloud, or all of the above\n• **We look for:** Strong fundamentals, curiosity, and willingness to learn\n\nWe offer hands-on experience with real client projects, not just tutorials.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Interested in joining DEV Infinity? Here is what you should know:\n\n• We are a small, focused team that works on real products\n• You will get hands-on experience with modern tech stacks\n• Remote-friendly with flexible hours\n• Send your resume and portfolio to devsoftwarestudios@gmail.com\n\nWe value skills and curiosity over degrees.",
     ],
     quickReplies: ["Contact Us", "Start a Project", "About Us"],
@@ -526,7 +532,7 @@ export const KNOWLEDGE = {
 
   partnerships: {
     texts: [
-      "We are open to partnerships and collaborations. Here is how we work with partners:\n\n• **Agency partnerships** — White-label development for design agencies\n• **Tech partnerships** — Joint solutions with complementary tech providers\n• **Referral partnerships** — Earn commissions for referring clients\n• **Open source collaboration** — Co-building tools and libraries\n\nIf you have a partnership idea, email us at devsoftwarestudios@gmail.com.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Looking to partner with us? Here is what that could look like:\n\n• White-label development: We build, you brand and deliver\n• Referral program: Earn a commission for every referred client\n• Co-development: Joint projects where we handle the tech\n\nReach out at devsoftwarestudios@gmail.com to discuss.",
     ],
     quickReplies: ["Contact Us", "Start a Project", "About Us"],
@@ -534,15 +540,15 @@ export const KNOWLEDGE = {
 
   open_source: {
     texts: [
-      "We believe in and contribute to open source:\n\n• We use open-source tools extensively (React, Next.js, PostgreSQL, Redis)\n• We contribute back to the community when possible\n• Our cloud platform provides access to open-source LLMs (Llama 3.3 70B)\n• We prefer open-source solutions over proprietary ones when quality is comparable\n\nOpen source keeps costs low for our clients while delivering enterprise-grade quality.",
-      "Open source is part of our DNA:\n\n• Our entire tech stack is built on open-source tools\n• We leverage Llama 3.3 and other open-source models on our cloud platform\n• When possible, we recommend open-source solutions to keep your costs down\n\nWe believe in building on the shoulders of giants.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
+      "Open source is part of our DNA:\n\n• Our entire tech stack is built on open-source tools\n• We leverage Gemma 4 and other open-source models on our cloud platform\n• When possible, we recommend open-source solutions to keep your costs down\n\nWe believe in building on the shoulders of giants.",
     ],
     quickReplies: ["Our Services", "Our Tech Stack", "Contact Us"],
   },
 
   free_consultation: {
     texts: [
-      "We offer a free initial consultation for every project. Here is how it works:\n\n1. You tell us about your idea or requirement\n2. We assess feasibility, suggest a tech stack, and outline an approach\n3. You get a rough timeline and budget estimate\n4. No obligation — take the consultation and decide at your pace\n\nThe fastest way is through our project request form.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Yes! Every project starts with a free consultation:\n\n• Share your idea via the project request form or chat\n• We respond with a feasibility assessment and tech recommendation\n• You get a timeline and budget estimate\n• Zero obligation — decide when you are ready\n\nOr skip the queue with Quick Start for priority response within 48 hours.",
     ],
     quickReplies: ["Start a Project", "Get a Quote", "Quick Start"],
@@ -554,7 +560,7 @@ export const KNOWLEDGE = {
 
   source_code: {
     texts: [
-      "Yes, you own the source code. Here is our policy:\n\n• **Full ownership** — Source code is 100% yours upon delivery and payment\n• **No lock-in** — You can host it anywhere, modify it freely\n• **Documentation** — We provide code docs and deployment guides\n• **Repository access** — GitHub/GitLab repo transferred to you\n• **No licensing fees** — No recurring fees for using your own code\n\nWe build it for you, you own it. Simple as that.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "Full source code ownership is part of every project:\n\n• You get the complete source code repository\n• Full rights to modify, redistribute, and resell\n• We transfer the GitHub/GitLab repo to your account\n• No vendor lock-in or licensing restrictions\n\nThis is non-negotiable — you own what you pay for.",
     ],
     quickReplies: ["Start a Project", "Our Process", "Contact Us"],
@@ -562,7 +568,7 @@ export const KNOWLEDGE = {
 
   nda: {
     texts: [
-      "We take confidentiality seriously:\n\n• **NDA available** — We can sign an NDA before project discussions begin\n• **Secure communication** — All project details shared via secure channels\n• **No portfolio sharing** — We do not share your project details publicly without permission\n• **Data protection** — All project files and credentials are handled securely\n\nJust ask and we will send over our standard NDA for review.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "NDA and IP protection is standard practice for us:\n\n• We sign NDAs before diving into project details\n• Your intellectual property remains yours throughout and after the project\n• We do not share or publish your project without explicit permission\n• All communications and files are kept confidential\n\nRequest an NDA via email at devsoftwarestudios@gmail.com.",
     ],
     quickReplies: ["Start a Project", "Contact Us", "Our Process"],
@@ -570,7 +576,7 @@ export const KNOWLEDGE = {
 
   gdpr_compliance: {
     texts: [
-      "Data compliance is built into our development process:\n\n• **Data encryption** — At rest (AES-256) and in transit (TLS 1.3)\n• **Access control** — Role-based permissions, minimum-privilege principle\n• **Data minimization** — We only collect what is necessary\n• **Consent management** — Cookie consent, privacy policy integration\n• **Audit trails** — Logging for sensitive operations\n\nWe follow OWASP guidelines for web application security.",
+      "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
       "We take data protection seriously:\n\n• All data encrypted in transit (HTTPS/TLS) and at rest\n• Role-based access control for all applications\n• Regular security audits and vulnerability scanning\n• GDPR-compliant data handling practices\n• Privacy policy and cookie consent built into every project\n\nSecurity is not an afterthought — it is part of our development checklist.",
     ],
     quickReplies: ["Start a Project", "Security & Compliance", "Contact Us"],

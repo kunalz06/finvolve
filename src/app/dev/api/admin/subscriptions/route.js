@@ -100,6 +100,9 @@ export async function PATCH(request) {
             if (!newPlan) {
                 return corsJson(request, { error: "Invalid target tier." }, { status: 400 });
             }
+            if (subData.billing === "annual" || newPlan.billing === "annual") {
+                return corsJson(request, { error: "Annual terms are purchased in checkout after the current subscription ends." }, { status: 409 });
+            }
             if (subData.tier === newTier) {
                 return corsJson(request, { error: "Already on this tier." }, { status: 400 });
             }
@@ -137,6 +140,10 @@ export async function PATCH(request) {
             });
 
             return corsJson(request, { success: true, action: "change_tier", from: oldTier, to: newTier });
+        }
+
+        if (subData.billing === "annual") {
+            return corsJson(request, { error: "Manage prepaid annual terms through support." }, { status: 409 });
         }
 
         // Cancel, Pause, Resume via Razorpay

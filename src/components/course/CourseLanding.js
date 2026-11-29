@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ClipboardCheck, Layers3, Laptop, Play, Shield, Video } from "lucide-react";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
-import { COURSE_FEE, COURSE_START, COURSE_START_DATE, COURSE_TITLE, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_NOTE, REGISTRATION_DATE, REGISTRATION_DEADLINE, SUSPENSION_POLICY, courseRefundPolicy, inr } from "@/lib/course.mjs";
+import { COURSE_FEE, COURSE_START, COURSE_START_DATE, COURSE_TERMS_HREF, COURSE_TITLE, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_NOTE, REGISTRATION_DATE, REGISTRATION_DEADLINE, SUSPENSION_POLICY, courseRefundPolicy, inr } from "@/lib/course.mjs";
 import CoursePlan from "./CoursePlan";
 import styles from "./course.module.css";
 
@@ -109,6 +109,7 @@ export default function CourseLanding({ allowDraft }) {
 
             <section className={styles.bottom} aria-label="Enroll in the course">
                 <h2>Ready to get started?</h2>
+                <p>Read the <Link href={COURSE_TERMS_HREF} className="font-bold underline underline-offset-4">course enrollment terms</Link> before you apply.</p>
                 <CourseActions closed={closed} />
             </section>
         </div>

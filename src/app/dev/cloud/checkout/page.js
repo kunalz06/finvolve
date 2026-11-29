@@ -14,9 +14,9 @@ import {
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { apiUrl } from "@/lib/api";
-import { BILLING_OPTIONS, getPlan, SUBSCRIPTION_TOTAL_CYCLES, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { getPlan, VALID_TIERS } from "@/lib/server/subscription-plans";
 
-import StarterBilling from "@/components/cloud/StarterBilling";
+import PlanBilling from "@/components/cloud/PlanBilling";
 
 function loadRazorpayScript() {
     return new Promise((resolve) => {
@@ -36,8 +36,8 @@ function CheckoutContent() {
     const searchParams = useSearchParams();
     const tier = searchParams.get("tier") || "";
     const selectedBilling = searchParams.get("billing");
-    const [billing, setBilling] = useState(BILLING_OPTIONS.includes(selectedBilling) ? selectedBilling : "15-days");
-    const plan = getPlan(tier, tier === "base" ? billing : undefined);
+    const [billing, setBilling] = useState(() => getPlan(tier, selectedBilling)?.billing || getPlan(tier)?.billing);
+    const plan = getPlan(tier, billing);
     const firstCharge = plan && plan.monthlyAmountINR + plan.setupFeeINR;
 
     const [formData, setFormData] = useState({
@@ -81,26 +81,40 @@ function CheckoutContent() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Unable to create subscription.");
 
-            setSubscriptionId(data.subscriptionId);
+            setSubscriptionId(data.orderId || data.subscriptionId);
+            let returnedFromPayment = false;
 
             const options = {
                 key: data.checkoutKey,
-                subscription_id: data.subscriptionId,
+                ...(data.orderId
+                    ? { order_id: data.orderId, amount: data.firstChargeAmount, currency: data.currency }
+                    : { subscription_id: data.subscriptionId }),
                 name: "DEV Infinity Cloud",
-                description: `${data.planName} · every ${data.billingLabel}`,
+                description: `${data.planName} · ${data.billingLabel}`,
                 prefill: {
                     name: formData.name,
                     email: formData.email,
                     contact: formData.phone,
                 },
                 theme: { color: "#2457ff" },
-                handler: function () {
-                    // Razorpay closes automatically on subscription success.
-                    setStatus("success");
+                handler: async function (payment) {
+                    returnedFromPayment = true;
+                    if (!data.orderId) { setStatus("success"); return; }
+                    try {
+                        const response = await fetch(apiUrl("/dev/api/subscription/verify-annual"), {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payment),
+                        });
+                        const verification = await response.json();
+                        setStatus(verification.active ? "success" : "verifying");
+                    } catch {
+                        setStatus("verifying");
+                    }
                 },
                 modal: {
                     ondismiss: function () {
-                        if (status !== "success") {
+                        if (!returnedFromPayment) {
                             setStatus("idle");
                         }
                     },
@@ -135,7 +149,7 @@ function CheckoutContent() {
         );
     }
 
-    if (status === "success") {
+    if (status === "success" || status === "verifying") {
         return (
             <div className="min-h-screen px-6 py-12">
                 <div className="container max-w-2xl">
@@ -143,12 +157,13 @@ function CheckoutContent() {
                         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100/90">
                             <CheckCircle className="text-emerald-600" size={40} />
                         </div>
-                        <h2 className="mb-4 text-2xl font-bold text-[var(--heading)]">Subscription Activated!</h2>
+                        <h2 className="mb-4 text-2xl font-bold text-[var(--heading)]">{status === "verifying" ? "Confirming your payment" : "Subscription activated"}</h2>
                         <p className="mb-2 text-[var(--muted)]">
-                            Your <strong>{plan.name}</strong> subscription is now active.
+                            {status === "verifying" ? "Check the Cloud Dashboard for activation after your payment is confirmed."
+                                : <>Your <strong>{plan.name}</strong> subscription is now active.</>}
                         </p>
                         <p className="mb-8 text-sm text-[var(--muted)]">
-                            First charge: INR {firstCharge.toLocaleString("en-IN")} (includes setup fee).
+                            {status === "success" && <>First charge: INR {firstCharge.toLocaleString("en-IN")} (includes setup fee).</>}
                             You can access your dashboard to track usage.
                             {subscriptionId && (
                                 <span className="block mt-2 text-xs text-slate-400">
@@ -192,14 +207,12 @@ function CheckoutContent() {
                             <Card hover={false} className="glass-surface-strong">
                                 <h2 className="mb-6 text-xl font-bold text-[var(--heading)]">Your Details</h2>
                                 <form onSubmit={handleSubmit} className="space-y-6">
-                                    {tier === "base" && (
-                                        <StarterBilling billing={billing} disabled={status === "processing"} onChange={(value) => {
+                                    <PlanBilling tier={tier} billing={billing} disabled={status === "processing"} onChange={(value) => {
                                             setBilling(value);
                                             setTermsAccepted(false);
                                             setErrorMessage("");
                                             setStatus("idle");
-                                        }} />
-                                    )}
+                                    }} />
                                     <div>
                                         <label htmlFor="name" className="mb-2 block text-sm font-medium text-[var(--foreground)]">Full Name</label>
                                         <input
@@ -294,7 +307,7 @@ function CheckoutContent() {
                                         <span className="font-bold text-[var(--heading)]">{plan.name}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm text-[var(--muted)]">Recurring fee</span>
+                                        <span className="text-sm text-[var(--muted)]">{plan.billing === "annual" ? "Prepaid annual fee" : "Recurring fee"}</span>
                                         <span className="font-bold text-[var(--heading)]">INR {plan.monthlyAmountINR.toLocaleString("en-IN")} / {plan.billingLabel}</span>
                                     </div>
                                     <div className="flex items-center justify-between">
@@ -328,7 +341,9 @@ function CheckoutContent() {
                                 <div className="mt-6 flex items-start gap-2 rounded-xl bg-[var(--primary-soft)] p-3">
                                     <Info size={16} className="mt-0.5 flex-shrink-0 text-primary" />
                                     <p className="text-xs text-[var(--muted)]">
-                                        Auto-renews every {plan.billingLabel} for up to {SUBSCRIPTION_TOTAL_CYCLES} cycles. Manage cancellation from the Cloud Dashboard.
+                                        {plan.billing === "annual"
+                                            ? "One year prepaid. Compute and AI allowances refresh monthly. Renew separately at the end of the term."
+                                            : `Auto-renews every ${plan.billingLabel} for up to ${plan.totalCycles} cycles. Manage cancellation from the Cloud Dashboard.`}
                                     </p>
                                 </div>
                             </Card>

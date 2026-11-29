@@ -9,14 +9,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { STARTER_BILLING_OPTIONS, SUBSCRIPTION_TIERS, SUBSCRIPTION_TOTAL_CYCLES } from "@/lib/server/subscription-plans";
+import { ANNUAL_DISCOUNT_PERCENT, CLOUD_MODEL_GROUPS, getPlan, planOptions, SUBSCRIPTION_TOTAL_CYCLES, VALID_TIERS } from "@/lib/server/subscription-plans";
 import { SUPPORT_EMAIL, SUPPORT_EMAIL_HREF } from "@/lib/site-contact";
 
-import {
-  COURSE_FEE, COURSE_START, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION,
-  INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, REGISTRATION_DEADLINE,
-  SUSPENSION_POLICY, SUSPENSION_REFUND, inr,
-} from "@/lib/course.mjs";
+import EnrollmentTerms from "@/components/course/EnrollmentTerms";
+import { COURSE_FEE, COURSE_START, COURSE_TITLE, PRINT_BOOKING_NOTE, REGISTRATION_DEADLINE, inr } from "@/lib/course.mjs";
 
 const sections = [
   { id: "introduction", label: "Introduction" },
@@ -157,47 +154,29 @@ export default function Terms() {
               <TermsSection id="subscriptions" title="3A. Cloud Subscription Terms" icon={Cloud}>
                 <PolicyPanel>
                   <p className="leading-7">
-                    DEV Infinity Cloud subscriptions are billed through the supported payment
-                    provider for up to {SUBSCRIPTION_TOTAL_CYCLES} billing cycles. Starter renews at the interval you choose in checkout. Pro and Enterprise renew monthly.
+                    Starter is billed every 15 days or monthly. Pro and Enterprise are available monthly or as a prepaid one-year term.
+                    Shorter plans renew for up to {SUBSCRIPTION_TOTAL_CYCLES} billing cycles. Annual billing is {ANNUAL_DISCOUNT_PERCENT}% less than 12 monthly plan fees and covers one year without automatic renewal. Setup fees are separate.
                   </p>
                   <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {STARTER_BILLING_OPTIONS.map(({ id, label, amountINR }) => (
-                      <div key={id} className="rounded-xl border border-[var(--border)] bg-[var(--surface-strong)] p-4">
-                        <dt className="text-sm font-bold text-[var(--heading)]">Starter every {label}</dt>
-                        <dd className="mt-1 text-xl font-black text-[var(--heading)]">₹{amountINR.toLocaleString("en-IN")}</dd>
+                    {VALID_TIERS.flatMap(planOptions).map((plan) => (
+                      <div key={plan.key} className="rounded-xl border border-[var(--border)] bg-[var(--surface-strong)] p-4">
+                        <dt className="text-sm font-bold text-[var(--heading)]">{plan.name} · {plan.billingLabel}</dt>
+                        <dd className="mt-1 text-xl font-black text-[var(--heading)]">₹{plan.monthlyAmountINR.toLocaleString("en-IN")}</dd>
+                        <dd className="text-sm text-[var(--muted)]">₹{plan.setupFeeINR.toLocaleString("en-IN")} one-time setup</dd>
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-4 leading-7">
-                    New Starter subscriptions also incur a one-time ₹{SUBSCRIPTION_TIERS.base.setupFeeINR} setup fee on the first charge.
-                    The selected recurring amount and interval are confirmed at checkout. Existing subscriptions continue under the billing terms already agreed until you change plans or the subscription ends.
-                  </p>
                   <ul className="mt-4 list-disc space-y-3 pl-5 leading-7 marker:text-primary">
-                    <li>
-                      <strong className="text-[var(--heading)]">Usage limits:</strong> Each plan
-                      has defined compute-hour and AI model API limits. Usage resets according to
-                      the plan billing cycle.
-                    </li>
-                    <li>
-                      <strong className="text-[var(--heading)]">Billing:</strong> Recurring plan
-                      fees and applicable one-time setup fees are non-refundable after the service
-                      is activated. Billing continues each cycle until cancellation or completion
-                      of the scheduled billing cycles.
-                    </li>
-                    <li>
-                      <strong className="text-[var(--heading)]">Plan changes:</strong> Upgrades or
-                      downgrades take effect at the next billing cycle unless stated otherwise.
-                    </li>
-                    <li>
-                      <strong className="text-[var(--heading)]">Pause & resume:</strong> Pausing
-                      freezes eligible billing and usage until the subscription is resumed, subject
-                      to the subscription duration rules.
-                    </li>
-                    <li>
-                      <strong className="text-[var(--heading)]">Cancellation:</strong> You may
-                      cancel according to the plan controls. Access continues through the paid
-                      billing period; partial-period refunds are not provided.
-                    </li>
+                    <li><strong className="text-[var(--heading)]">Compute allowances.</strong> Starter includes 300 hours per 15-day cycle, split into two 150-hour allocations. Monthly Starter includes 650 hours, with 325 for the first 15 days and 325 for the rest of the cycle. Pro includes 800 hours per month and Enterprise includes 1,000.</li>
+                    <li><strong className="text-[var(--heading)]">AI allowances.</strong> Each provider’s hours are shared by its eligible models. Starter allowances refresh per selected billing period. Pro and Enterprise compute and AI allowances refresh monthly, including on annual plans.
+                      <ul className="mt-2 space-y-1 pl-4">
+                        {VALID_TIERS.map((tier) => {
+                          const plan = getPlan(tier);
+                          return <li key={tier}>{plan.name} · {CLOUD_MODEL_GROUPS.map(({ key, name }) => `${name} ${plan.apiHours[key]} hours`).join(" · ")}</li>;
+                        })}
+                      </ul></li>
+                    <li><strong className="text-[var(--heading)]">Billing and refunds.</strong> The selected amount, billing period and first charge are confirmed at checkout. Plan and setup fees are non-refundable after activation, subject to applicable law.</li>
+                    <li><strong className="text-[var(--heading)]">Plan changes and cancellation.</strong> Eligible recurring plan changes take effect at the next billing cycle. The dashboard supports pause, resume and cancellation of eligible recurring plans. An annual term ends on its stated end date and can be purchased again at checkout. Contact support for help with an active annual term.</li>
                     <li>
                       <strong className="text-[var(--heading)]">Acceptable use:</strong> Cloud
                       resources may not be used for illegal activity, cryptocurrency mining, or
@@ -287,25 +266,17 @@ export default function Terms() {
                 </PolicyPanel>
               </TermsSection>
 
-              <TermsSection id="course" title="3C. Professional Technology Training Program" icon={GraduationCap}>
+              <TermsSection id="course" title="3C. Course Enrollment Terms" icon={GraduationCap}>
                 <p className="leading-7">
-                  The course fee is {inr(COURSE_FEE)}. Registration closes on {REGISTRATION_DEADLINE} in Indian Standard Time.
+                  The {COURSE_TITLE} fee is {inr(COURSE_FEE)}. Registration closes on {REGISTRATION_DEADLINE} in Indian Standard Time.
                   The course starts on {COURSE_START}. Course access requires a verified account and confirmed payment. {PRINT_BOOKING_NOTE}
                   Printed copies are optional and priced separately.
                 </p>
                 <p className="leading-7">
-                  Applicants must submit accurate enrollment details and one eligible photo identification document. {IDENTITY_POLICY}
-                  GitHub and LinkedIn profile links are optional. See our <Link href="/dev/privacy-policy" className="font-bold text-primary underline">Privacy Policy</Link> for how we handle identification documents.
+                  Applicants must submit accurate enrollment details. GitHub and LinkedIn profile links are optional.
+                  See our <Link href="/dev/privacy-policy" className="font-bold text-primary underline">Privacy Policy</Link> for how we handle identification documents.
                 </p>
-                <PolicyPanel>
-                  <h3 className="font-bold text-[var(--heading)]">Suspension and refunds</h3>
-                  <p className="mt-2 leading-7">{SUSPENSION_POLICY} {SUSPENSION_REFUND} The refund is returned through Razorpay to the original payment method.</p>
-                </PolicyPanel>
-                <PolicyPanel>
-                  <h3 className="font-bold text-[var(--heading)]">Course completion and internship</h3>
-                  <p className="mt-2 leading-7">Students who successfully complete the course receive a certificate. {INTERNSHIP_SELECTION}</p>
-                  <p className="mt-2 leading-7">{INTERNSHIP_DURATION}. {INTERNSHIP_STIPEND} {INTERNSHIP_WORK}</p>
-                </PolicyPanel>
+                <EnrollmentTerms />
               </TermsSection>
 
               <TermsSection id="intellectual-property" title="4. Intellectual Property" icon={FileText}>

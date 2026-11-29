@@ -633,7 +633,7 @@ export default function AdminPage() {
                                         </div>
                                         <div className="space-y-2 text-sm text-slate-600">
                                             <div><strong>Plan:</strong> {planName} ({sub.tier})</div>
-                                            <div><strong>Recurring:</strong> INR {Number(sub.monthlyAmount || 0).toLocaleString("en-IN")} / {sub.tier === "base" && sub.billing !== "monthly" ? "15 days" : "1 month"}</div>
+                                            <div><strong>Recurring:</strong> INR {Number(sub.monthlyAmount || 0).toLocaleString("en-IN")} / {sub.billing === "annual" ? "1 year" : sub.tier === "base" && sub.billing !== "monthly" ? "15 days" : "1 month"}</div>
                                             <div><strong>Cycles:</strong> {sub.cycleCount || 0}/12</div>
                                             {sub.phone && <div><strong>Phone:</strong> {sub.phone}</div>}
                                             {sub.currentPeriodEnd && <div><strong>Period ends:</strong> {new Date(sub.currentPeriodEnd).toLocaleDateString()}</div>}
