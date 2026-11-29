@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { getAdminDb } from "@/lib/firebase-admin";
+import { activateAnnualCheckout } from "@/lib/server/cloud-annual-payments";
 import { NextResponse } from "next/server";
 import { reconcileCourseRefund, reconcileCourseWebhook } from "@/lib/server/course-payments";
 
@@ -21,7 +23,9 @@ export async function POST(request) {
             const paymentId = payment?.id || event.payload?.refund?.entity?.payment_id;
             if (/^pay_[A-Za-z0-9]+$/.test(paymentId || "")) {
                 if (/^order_[A-Za-z0-9]+$/.test(payment?.order_id || "")) {
-                    await reconcileCourseWebhook(payment.order_id, paymentId);
+                    if (event.event !== "payment.captured" || !await activateAnnualCheckout(getAdminDb(), payment)) {
+                        await reconcileCourseWebhook(payment.order_id, paymentId);
+                    }
                 } else if (event.event === "refund.processed") {
                     await reconcileCourseRefund(paymentId);
                 }

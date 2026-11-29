@@ -29,8 +29,8 @@ import {
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import StarterBilling from "@/components/cloud/StarterBilling";
-import { getPlan, STARTER_BILLING_OPTIONS } from "@/lib/server/subscription-plans";
+import PlanBilling from "@/components/cloud/PlanBilling";
+import { ANNUAL_DISCOUNT_PERCENT, CLOUD_MODEL_GROUPS, getPlan, OPEN_WEIGHT_MODELS, STARTER_BILLING_OPTIONS } from "@/lib/server/subscription-plans";
 import { RENTAL_CONFIG } from "@/lib/server/rental-plans";
 import { apiUrl } from "@/lib/api";
 
@@ -45,10 +45,10 @@ const tierIcons = {
 const comparisonFeatures = [
   {
     name: "Compute Allocation",
-    desc: "Dedicated CPU runtime per billing cycle",
-    base: "300 hours per billing cycle (150 per half)",
-    medium: "600 Hours (Unrestricted)",
-    highest: "1,000 Hours (Dedicated)",
+    desc: "Runtime allowance for each usage period",
+    base: `${getPlan("base", "15-days").computeLabel}; ${getPlan("base", "monthly").computeLabel}`,
+    medium: getPlan("medium").computeLabel,
+    highest: getPlan("highest").computeLabel,
   },
   {
     name: "Compute Engine Architecture",
@@ -57,30 +57,14 @@ const comparisonFeatures = [
     medium: "High-Throughput Node",
     highest: "Bare-Metal / Dedicated Node",
   },
+  ...CLOUD_MODEL_GROUPS.map(({ key, name, models }) => ({
+    name: `${name} API`,
+    desc: models.map(({ name: label }) => label).join(", "),
+    ...Object.fromEntries(tierOrder.map((tier) => [tier, `${getPlan(tier).apiHours[key]} hours per ${tier === "base" ? "selected billing period" : "month"}`])),
+  })),
   {
-    name: "OpenAI ChatGPT API",
-    desc: "GPT-4o & GPT-4 Turbo inference access",
-    base: false,
-    medium: "250 Hours Quota",
-    highest: "250 Hours Quota",
-  },
-  {
-    name: "Google Gemini API",
-    desc: "Gemini 2.0 & 1.5 Pro multimodal endpoints",
-    base: false,
-    medium: "450 Hours Quota",
-    highest: "450 Hours Quota",
-  },
-  {
-    name: "Anthropic Claude Models",
-    desc: "Claude 3.5 Sonnet & Claude 3 Opus API access",
-    base: false,
-    medium: false,
-    highest: "Full Enterprise Access",
-  },
-  {
-    name: "Open-Source LLMs",
-    desc: "Direct endpoints for Llama 3.3, Mistral, DeepSeek",
+    name: "Open-weight LLMs",
+    desc: OPEN_WEIGHT_MODELS.join(", "),
     base: true,
     medium: true,
     highest: true,
@@ -118,15 +102,19 @@ const comparisonFeatures = [
 const faqs = [
   {
     q: "How are compute hours allocated and tracked?",
-    a: "Compute hours represent dedicated execution runtime for your workloads and scripts. Your usage resets at the start of each billing cycle automatically. Starter includes 300 hours per billing cycle (150 hours per half), whether you select 15-day or monthly billing. Pro and Enterprise include unrestricted pools that reset monthly.",
+    a: "Starter includes 300 hours over 15 days (150 per half) or 650 hours per month (325 for the first 15 days and 325 for the rest of the cycle). Pro includes 800 compute hours and Enterprise includes 1,000 each month. Annual plans also refresh compute and AI allowances monthly.",
   },
   {
     q: "Can I pause or resume my subscription at any time?",
-    a: "Yes! You have full self-service control from your personal Cloud Dashboard. Pausing freezes your runtime counter, stops future recurring charges, and preserves your configuration so you can resume whenever you are ready.",
+    a: "Eligible recurring plans can be paused or resumed from the Cloud Dashboard. Contact support for help with a prepaid annual term.",
   },
   {
     q: "How does AI Model API access work?",
-    a: "Once your subscription is active, you receive API gateway keys and endpoints directly in your Cloud Dashboard. You can connect your apps to ChatGPT (GPT-4o), Google Gemini, Claude, and open-source models through our unified developer gateway without creating separate provider accounts.",
+    a: "Each provider has a separate hours allowance shared by the models in its group. Starter allowances reset each selected billing period. Pro and Enterprise allowances reset monthly. Contact support to confirm model availability for your account.",
+  },
+  {
+    q: "How do annual plans work?",
+    a: "Pro and Enterprise can prepay for one year at 10% off 12 monthly plan fees. The setup fee is separate. Annual terms do not auto-renew.",
   },
   {
     q: "What does the one-time setup fee cover?",
@@ -134,7 +122,7 @@ const faqs = [
   },
   {
     q: "How do plan upgrades and downgrades work?",
-    a: "You can transition between tiers anytime from your dashboard. Upgrades or plan switches are scheduled for your upcoming renewal date so your current plan benefits continue without disruption. The renewal date follows your current billing period.",
+    a: "The dashboard can schedule eligible recurring tier changes for your next renewal. For annual billing, choose a new term at checkout after the current subscription ends.",
   },
 ];
 
@@ -153,7 +141,8 @@ function loadRazorpayScript() {
 }
 
 export default function CloudPage() {
-  const [starterBilling, setStarterBilling] = useState(STARTER_BILLING_OPTIONS[0].id);
+  const [billingByTier, setBillingByTier] = useState({ base: "15-days", medium: "monthly", highest: "monthly" });
+  const checkoutHref = (tier) => `/dev/cloud/checkout?tier=${tier}&billing=${billingByTier[tier]}`;
   const [openFaq, setOpenFaq] = useState(null);
   const [showComparison, setShowComparison] = useState(true);
   const [rentalForm, setRentalForm] = useState({ name: "", email: "", phone: "", days: 7 });
@@ -282,12 +271,12 @@ export default function CloudPage() {
         <section id="plans" className="scroll-mt-24 space-y-6" aria-labelledby="plans-title">
           <div className="space-y-2">
             <h2 id="plans-title" className="text-3xl font-black tracking-tight text-[var(--heading)] sm:text-4xl">Cloud subscriptions</h2>
-            <p className="text-[var(--muted)]">Choose your compute and model access. The first charge includes a one-time setup fee.</p>
+            <p className="text-[var(--muted)]">Choose your compute and model access. The first charge includes setup. Save {ANNUAL_DISCOUNT_PERCENT}% when you prepay for a year of Pro or Enterprise.</p>
           </div>
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {tierOrder.map((tierKey) => {
               const starter = tierKey === "base";
-              const plan = getPlan(tierKey, starter ? starterBilling : undefined);
+              const plan = getPlan(tierKey, billingByTier[tierKey]);
               const Icon = tierIcons[tierKey];
               return (
                 <Card key={tierKey} hover={false} className="glass-surface-strong flex min-w-0 flex-col gap-5">
@@ -295,10 +284,10 @@ export default function CloudPage() {
                     <span className="glass-icon-plate flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
                       <Icon size={22} className="text-primary" aria-hidden="true" />
                     </span>
-                    <h3 id={starter ? "starter" : undefined} className="scroll-mt-24 text-2xl font-black tracking-tight text-[var(--heading)]">{plan.name}</h3>
+                    <h3 id={plan.name.toLowerCase()} className="scroll-mt-24 text-2xl font-black tracking-tight text-[var(--heading)]">{plan.name}</h3>
                   </div>
-                  {starter && <StarterBilling billing={starterBilling} onChange={setStarterBilling} />}
-                  <div className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-muted)] p-4" aria-live={starter ? "polite" : undefined}>
+                  <PlanBilling tier={tierKey} billing={plan.billing} onChange={(value) => setBillingByTier((previous) => ({ ...previous, [tierKey]: value }))} />
+                  <div className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-muted)] p-4" aria-live="polite">
                     <p><strong className="text-3xl font-black text-[var(--heading)]">₹{plan.monthlyAmountINR.toLocaleString("en-IN")}</strong><span className="ml-1 text-sm text-[var(--muted)]"> / {plan.billingLabel}</span></p>
                     <p className="mt-1 text-sm text-[var(--muted)]">₹{plan.setupFeeINR.toLocaleString("en-IN")} one-time setup</p>
                   </div>
@@ -310,7 +299,7 @@ export default function CloudPage() {
                       </li>
                     ))}
                   </ul>
-                  <Button href={`/dev/cloud/checkout?tier=${tierKey}&billing=${plan.billing}`} variant={starter ? "primary" : "secondary"} className="w-full justify-between">
+                  <Button href={checkoutHref(tierKey)} variant={starter ? "primary" : "secondary"} className="w-full justify-between">
                     Choose {plan.name} <ArrowRight size={17} aria-hidden="true" />
                   </Button>
                 </Card>
@@ -411,17 +400,17 @@ export default function CloudPage() {
                     <tr className="border-t-2 border-[var(--border)] font-bold">
                       <td className="py-5 pr-6 text-sm text-[var(--heading)] font-black">Action</td>
                       <td className="py-5 px-4 text-center">
-                        <Button href={`/dev/cloud/checkout?tier=base&billing=${starterBilling}`} variant="secondary" size="small" className="min-w-[140px]">
+                        <Button href={checkoutHref("base")} variant="secondary" size="small" className="min-w-[140px]">
                           Select Starter
                         </Button>
                       </td>
                       <td className="py-5 px-4 text-center bg-[var(--surface-muted)] rounded-b-lg">
-                        <Button href="/dev/cloud/checkout?tier=medium" variant="primary" size="small" className="min-w-[140px]">
+                        <Button href={checkoutHref("medium")} variant="primary" size="small" className="min-w-[140px]">
                           Select Pro
                         </Button>
                       </td>
                       <td className="py-5 px-4 text-center">
-                        <Button href="/dev/cloud/checkout?tier=highest" variant="secondary" size="small" className="min-w-[140px]">
+                        <Button href={checkoutHref("highest")} variant="secondary" size="small" className="min-w-[140px]">
                           Select Enterprise
                         </Button>
                       </td>
@@ -487,13 +476,13 @@ export default function CloudPage() {
                 <div className="glass-surface-strong rounded-2xl p-5 border-2 border-[var(--border)] shadow-[var(--shadow-soft)] mt-6">
                   <p className="text-sm font-black text-[var(--heading)] mb-4">Select Your Plan</p>
                   <div className="grid grid-cols-3 gap-1 break-words sm:gap-3">
-                    <Button href={`/dev/cloud/checkout?tier=base&billing=${starterBilling}`} variant="secondary" size="small" className="w-full !px-1 py-3 text-xs">
+                    <Button href={checkoutHref("base")} variant="secondary" size="small" className="w-full !px-1 py-3 text-xs">
                       Starter
                     </Button>
-                    <Button href="/dev/cloud/checkout?tier=medium" variant="primary" size="small" className="w-full !px-1 py-3 text-xs">
+                    <Button href={checkoutHref("medium")} variant="primary" size="small" className="w-full !px-1 py-3 text-xs">
                       Pro
                     </Button>
-                    <Button href="/dev/cloud/checkout?tier=highest" variant="secondary" size="small" className="w-full !px-1 py-3 text-xs">
+                    <Button href={checkoutHref("highest")} variant="secondary" size="small" className="w-full !px-1 py-3 text-xs">
                       Enterprise
                     </Button>
                   </div>
@@ -513,31 +502,24 @@ export default function CloudPage() {
               Supported AI Models & Ecosystem
             </h3>
             <p className="text-sm text-[var(--foreground)] font-medium">
-              Connect your application to top-tier LLMs and accelerators through our unified developer gateway.
+              See the model families offered across plans.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6 pt-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { name: "OpenAI GPT", sub: "GPT-4o & o1", tag: "Pro & Enterprise" },
-              { name: "Google Gemini", sub: "2.0 Flash & 1.5 Pro", tag: "Pro & Enterprise" },
-              { name: "Anthropic Claude", sub: "3.5 Sonnet & Opus", tag: "Enterprise" },
-              { name: "Meta Llama", sub: "Llama 3.3 70B", tag: "All Plans" },
-              { name: "NVIDIA Tensor", sub: "GPU Acceleration", tag: "Enterprise" },
-              { name: "MATLAB Suite", sub: "Math & Simulation", tag: "Enterprise" },
-            ].map((model, i) => (
-              <div
-                key={i}
-                className="glass-surface rounded-xl p-4 text-center space-y-1.5 hover:-translate-y-1 transition-all"
-              >
-                <p className="font-black text-sm text-[var(--heading)]">{model.name}</p>
-                <p className="text-xs text-[var(--muted)] font-semibold">{model.sub}</p>
-                <span className="inline-block rounded-md bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--foreground)]">
-                  {model.tag}
-                </span>
+              ...CLOUD_MODEL_GROUPS.map(({ name, models }) => ({ name, names: models.map((model) => model.name) })),
+              { name: "Open-weight LLMs", names: OPEN_WEIGHT_MODELS },
+            ].map(({ name, names }) => (
+              <div key={name} className="glass-surface rounded-xl p-4">
+                <h4 className="font-black text-[var(--heading)]">{name}</h4>
+                <ul className="mt-2 space-y-1 text-sm text-[var(--muted)]">
+                  {names.map((model) => <li key={model}>{model}</li>)}
+                </ul>
               </div>
             ))}
           </div>
+          <p className="text-center text-sm text-[var(--muted)]">Model access depends on provider and account availability. Support can confirm the models provisioned for your account.</p>
         </section>
 
         {/* Rent Services Section */}
@@ -783,7 +765,7 @@ export default function CloudPage() {
               {
                 step: "01",
                 title: "Select Your Plan",
-                desc: "Choose the tier that matches your compute runtimes and AI model requirements. View exact quotas upfront.",
+                desc: "Choose the tier that matches your compute runtimes and AI model requirements. Review your compute and model quotas before paying.",
               },
               {
                 step: "02",
@@ -895,7 +877,7 @@ export default function CloudPage() {
               Already Have an Active Subscription?
             </h3>
             <p className="text-sm md:text-base text-[var(--foreground)] font-medium">
-              Lookup your account by email to inspect real-time compute usage, view active API credentials, change plans, or pause your service.
+              Look up your account by email to review compute and AI usage or manage an eligible recurring subscription.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">

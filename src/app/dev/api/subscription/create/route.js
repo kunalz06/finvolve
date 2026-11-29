@@ -5,7 +5,8 @@ import { corsJson, corsPreflight } from "@/lib/server/cors";
 import {
     getRazorpayServerCredentials,
 } from "@/lib/server/payments";
-import { BILLING_OPTIONS, getCheckoutPlan, SUBSCRIPTION_TOTAL_CYCLES, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { BILLING_OPTIONS, getCheckoutPlan, VALID_TIERS } from "@/lib/server/subscription-plans";
+import { AnnualPaymentError, createAnnualCheckout } from "@/lib/server/cloud-annual-payments";
 import { ensureSubscriptionPlan } from "@/lib/server/subscription-razorpay";
 import { checkRateLimit, getRequestIp } from "@/lib/server/rate-limit";
 
@@ -73,7 +74,7 @@ export async function POST(request) {
 
             for (const doc of existingSubs.docs) {
                 const data = doc.data();
-                if (data.status === "active") {
+                if (["active", "paused"].includes(data.status) && (data.billing !== "annual" || Date.parse(data.currentPeriodEnd) > Date.now())) {
                     existingSub = { id: doc.id, ...data };
                     break;
                 }
@@ -91,6 +92,23 @@ export async function POST(request) {
                 },
                 { status: 409 },
             );
+        }
+
+        const details = {
+            checkoutKey: keyId,
+            tier,
+            planName: planConfig.name,
+            billing: planConfig.billing,
+            billingLabel: planConfig.billingLabel,
+            monthlyAmount: planConfig.monthlyAmountINR,
+            setupFee: planConfig.setupFeeINR,
+            firstChargeAmount: planConfig.firstChargeAmount,
+            currency: "INR",
+        };
+
+        if (planConfig.billing === "annual") {
+            const orderId = await createAnnualCheckout(db, razorpay, planConfig, { name, email, phone });
+            return corsJson(request, { ...details, orderId });
         }
 
         // Ensure the Razorpay plan exists
@@ -112,13 +130,14 @@ export async function POST(request) {
         // Firestore record is created by the webhook AFTER successful payment.
         const subscription = await razorpay.subscriptions.create({
             plan_id: planId,
-            total_count: SUBSCRIPTION_TOTAL_CYCLES,
+            total_count: planConfig.totalCycles,
             customer_notify: 1,
             addons,
             notes: {
                 tier,
                 billing: planConfig.billing,
                 recurringAmountINR: String(planConfig.monthlyAmountINR),
+                setupFeeINR: String(planConfig.setupFeeINR),
                 email,
                 name,
                 phone,
@@ -126,19 +145,9 @@ export async function POST(request) {
             },
         });
 
-        return corsJson(request, {
-            subscriptionId: subscription.id,
-            checkoutKey: keyId,
-            tier,
-            planName: planConfig.name,
-            billing: planConfig.billing,
-            billingLabel: planConfig.billingLabel,
-            monthlyAmount: planConfig.monthlyAmountINR,
-            setupFee: planConfig.setupFeeINR,
-            firstChargeAmount: planConfig.firstChargeAmount,
-            currency: "INR",
-        });
+        return corsJson(request, { ...details, subscriptionId: subscription.id });
     } catch (error) {
+        if (error instanceof AnnualPaymentError) return corsJson(request, { error: error.message }, { status: 409 });
         console.error("Failed to create subscription:", error.message);
         console.error("Stack:", error.stack);
         return corsJson(

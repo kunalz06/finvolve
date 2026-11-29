@@ -1,6 +1,6 @@
 import { renderEmailBrandLogo, sendNewsletterMail } from "./newsletter";
 import { getCanonicalSiteUrl } from "./site-url";
-import { SUBSCRIPTION_TIERS } from "./subscription-plans";
+import { CLOUD_MODEL_GROUPS, getPlan, SUBSCRIPTION_TIERS } from "./subscription-plans";
 import { SUPPORT_EMAIL } from "../site-contact";
 
 function escapeHtml(value) {
@@ -72,7 +72,7 @@ const statusConfigByAction = {
     },
 };
 
-function getPlanDetails(planName) {
+function getPlanDetails(planName, billing) {
     const rawKey = Object.keys(SUBSCRIPTION_TIERS).find(
         (key) =>
             SUBSCRIPTION_TIERS[key].name.toLowerCase() ===
@@ -81,13 +81,14 @@ function getPlanDetails(planName) {
             key === String(planName).toLowerCase(),
     );
 
-    return rawKey ? SUBSCRIPTION_TIERS[rawKey] : null;
+    return getPlan(rawKey, billing);
 }
 
 function renderSubscriptionHtml({
     name,
     action,
     planName,
+    billing,
     subscriptionId,
     amount,
     newPlanName,
@@ -96,7 +97,7 @@ function renderSubscriptionHtml({
     const safePlan = escapeHtml(planName || "Cloud");
     const safeSubId = escapeHtml(subscriptionId || "N/A");
     const safeAmount = amount
-        ? escapeHtml(`INR ${Number(amount || 0).toLocaleString("en-IN")}`)
+        ? escapeHtml(`INR ${(Number(amount) / 100).toLocaleString("en-IN")}`)
         : "";
     const safeNewPlan = escapeHtml(newPlanName || "Updated Plan");
 
@@ -106,7 +107,7 @@ function renderSubscriptionHtml({
     const supportEmail = SUPPORT_EMAIL;
 
     const config = statusConfigByAction[action] || statusConfigByAction.activated;
-    const planInfo = getPlanDetails(planName);
+    const planInfo = getPlanDetails(planName, billing);
 
     let specificContent = "";
 
@@ -136,10 +137,8 @@ function renderSubscriptionHtml({
                     <tr>
                         <td style="padding:14px 18px;background:#f8fafc;font-size:12px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">AI Model APIs</td>
                         <td style="padding:14px 18px;background:#ffffff;font-size:14px;color:#334155;">
-                            ${planInfo.apiAccess.freeLLMs ? '<span style="display:inline-block;margin-right:6px;padding:2px 8px;background:#f1f5f9;border-radius:6px;font-size:12px;font-weight:600;">Free LLMs</span>' : ""}
-                            ${planInfo.apiAccess.gpt ? `<span style="display:inline-block;margin-right:6px;padding:2px 8px;background:#f1f5f9;border-radius:6px;font-size:12px;font-weight:600;">GPT (${planInfo.apiAccess.gptHours}h)</span>` : ""}
-                            ${planInfo.apiAccess.gemini ? `<span style="display:inline-block;margin-right:6px;padding:2px 8px;background:#f1f5f9;border-radius:6px;font-size:12px;font-weight:600;">Gemini (${planInfo.apiAccess.geminiHours}h)</span>` : ""}
-                            ${planInfo.apiAccess.claude ? '<span style="display:inline-block;padding:2px 8px;background:#f1f5f9;border-radius:6px;font-size:12px;font-weight:600;">Claude</span>' : ""}
+                            ${CLOUD_MODEL_GROUPS.map(({ key, name }) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;background:#f1f5f9;border-radius:6px;font-size:12px;font-weight:600;">${name} (${planInfo.apiHours[key]}h per ${planInfo.quotaLabel})</span>`).join("")}
+
                         </td>
                     </tr>
                     `
@@ -256,7 +255,7 @@ function renderSubscriptionHtml({
         case "charged":
             specificContent = `
                 <p style="margin:0 0 18px;font-size:16px;line-height:1.75;color:#334155;">
-                    Hi <strong>${safeName}</strong>, your renewal payment for <strong>${safePlan}</strong> has been successfully processed.
+                    Hi <strong>${safeName}</strong>, your subscription payment for <strong>${safePlan}</strong> has been successfully processed.
                 </p>
                 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#ffffff;border:2px solid #101820;border-radius:14px;overflow:hidden;box-shadow:4px 4px 0 #101820;">
@@ -404,6 +403,7 @@ export async function sendSubscriptionEmail({
     name,
     action,
     planName,
+    billing,
     subscriptionId,
     amount,
     newPlanName,
@@ -414,6 +414,7 @@ export async function sendSubscriptionEmail({
         name,
         action,
         planName,
+        billing,
         subscriptionId,
         amount,
         newPlanName,
@@ -427,7 +428,7 @@ export async function sendSubscriptionEmail({
         paused: `Your DEV Infinity Cloud subscription for ${planName} has been paused. Your billing is on hold and usage is frozen.`,
         resumed: `Your DEV Infinity Cloud subscription for ${planName} has been resumed. Your compute and API access are restored.`,
         cancelled: `Your DEV Infinity Cloud subscription for ${planName} has been cancelled. You have access until the end of your billing cycle.`,
-        charged: `Your renewal payment for DEV Infinity Cloud (${planName}) was successful.`,
+        charged: `Your subscription payment for DEV Infinity Cloud (${planName}) was successful.`,
         tier_change: `Your DEV Infinity Cloud subscription will change from ${planName} to ${newPlanName} at your next billing cycle.`,
     };
 
@@ -451,6 +452,7 @@ export function sendSubscriptionEmailSafe({
     name,
     action,
     planName,
+    billing,
     subscriptionId,
     amount,
     newPlanName,
@@ -460,6 +462,7 @@ export function sendSubscriptionEmailSafe({
         name,
         action,
         planName,
+        billing,
         subscriptionId,
         amount,
         newPlanName,

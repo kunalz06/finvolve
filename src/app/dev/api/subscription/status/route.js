@@ -1,5 +1,6 @@
 import { getAdminDb } from "@/lib/firebase-admin";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
+import { annualUsageWindow, getPlan, subscriptionUsage } from "@/lib/server/subscription-plans";
 import { z } from "zod";
 
 const querySchema = z.object({
@@ -64,13 +65,37 @@ export async function GET(request) {
             best = docs[0];
         }
 
-        const data = best;
+        let data = best;
+        if (data.billing === "annual" && data.status === "active") {
+            const ref = db.collection("subscriptions").doc(data.id);
+            const now = Date.now();
+            const start = typeof data.currentPeriodStart === "string" ? data.currentPeriodStart : data.currentPeriodStart?.toDate?.()?.toISOString();
+            const window = annualUsageWindow(start, data.currentPeriodEnd, now);
+            if (window && window.startsAt !== data.usagePeriodStart) {
+                data = await db.runTransaction(async (tx) => {
+                    const current = { id: ref.id, ...(await tx.get(ref)).data() };
+                    if (current.billing !== "annual" || current.status !== "active") return current;
+                    const next = annualUsageWindow(current.currentPeriodStart, current.currentPeriodEnd, now);
+                    const plan = getPlan(current.tier, current.billing);
+                    if (!next || !plan || current.usagePeriodStart === next.startsAt) return current;
+                    const update = { usagePeriodStart: next.startsAt, ...subscriptionUsage(plan) };
+                    tx.update(ref, update);
+                    return { ...current, ...update };
+                });
+            }
+        }
+        const plan = getPlan(data.tier, data.billing);
+        const activeStatus = data.billing === "annual" && data.status === "active" && Date.parse(data.currentPeriodEnd) <= Date.now()
+            ? "completed" : data.status;
+        const usage = plan && (data.computeUsage || data.apiUsage) ? subscriptionUsage(plan, data) : null;
+        const usageWindow = data.billing === "annual" && annualUsageWindow(data.currentPeriodStart, data.currentPeriodEnd);
 
         return corsJson(request, {
             found: true,
             subscriptionId: data.id,
             tier: data.tier,
-            status: data.status,
+            status: activeStatus,
+            usagePeriodEnd: usageWindow?.endsAt || null,
             monthlyAmount: data.monthlyAmount,
             billing: data.billing || null,
             setupFee: data.setupFee,
@@ -88,8 +113,8 @@ export async function GET(request) {
             createdAt: data.createdAt
                 ? data.createdAt.toDate?.()?.toISOString?.() || null
                 : null,
-            computeUsage: data.computeUsage || null,
-            apiUsage: data.apiUsage || null,
+            computeUsage: usage?.computeUsage || null,
+            apiUsage: usage?.apiUsage || null,
             razorpaySubscriptionId: data.razorpaySubscriptionId || null,
         });
     } catch (error) {
@@ -133,6 +158,10 @@ export async function PATCH(request) {
 
         if (!targetDoc) {
             return corsJson(request, { error: "No active or paused subscription found for this email." }, { status: 404 });
+        }
+
+        if (targetData.billing === "annual") {
+            return corsJson(request, { error: "For help with a prepaid annual term, contact support." }, { status: 409 });
         }
 
         const { FieldValue } = await import("firebase-admin/firestore");

@@ -35,8 +35,8 @@ export async function POST(request) {
 
         const { email, currentSubscriptionId, newTier, newBilling, quotedAmount } = parsed.data;
         const newPlan = getPlan(newTier, newBilling);
-        if (!newPlan || (newTier === "base" && (!newBilling || quotedAmount !== newPlan.monthlyAmountINR))) {
-            return corsJson(request, { error: "Review the Starter billing period and price, then try again." }, { status: 400 });
+        if (!newPlan || (!newBilling || quotedAmount !== newPlan.monthlyAmountINR)) {
+            return corsJson(request, { error: "Review the billing period and price, then try again." }, { status: 400 });
         }
         const db = getAdminDb();
 
@@ -51,6 +51,9 @@ export async function POST(request) {
         }
         if (subData.status !== "active") {
             return corsJson(request, { error: "Only active subscriptions can change plans." }, { status: 400 });
+        }
+        if (subData.billing === "annual" || newPlan.billing === "annual") {
+            return corsJson(request, { error: "Choose an annual term from Cloud checkout after the current subscription ends." }, { status: 409 });
         }
         if (subData.tier === newTier) {
             return corsJson(request, { error: "You are already on this plan." }, { status: 400 });

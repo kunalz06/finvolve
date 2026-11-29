@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { COURSE_FEE, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, MODULES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
+import { COURSE_FEE, COURSE_TERMS_HREF, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, MODULES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
 import { AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, uploadEnrollmentIdentity, useCourseAccount, useCourseActions } from "./Account";
 import { CourseDocuments } from "./CourseDocuments";
 import styles from "./course.module.css";
@@ -190,12 +190,13 @@ function Enrollment({ user, data, update, refresh }) {
                 {hardcopy && <label>Delivery address<textarea name="address" autoComplete="street-address" required minLength={10} maxLength={600} defaultValue={enrollment?.address || ""} /></label>}
             </>}
             <p><strong>Total {inr(amount)}</strong></p>
-            {needsForm && <fieldset>
+            {needsForm && <fieldset className={styles.fields}>
                 <legend>Enrollment terms</legend>
-                <ul className={styles.enrollmentTerms}>{terms.map((term) => <li key={term}>{term}</li>)}</ul>
-                <div><strong>Refund policy</strong><p className={styles.preline}>{refundPolicy}</p></div>
-                <p><Link href="/dev/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy</Link></p>
-                <label className={styles.check}><input key={JSON.stringify([terms, refundPolicy])} type="checkbox" name="termsAccepted" required /> I accept the enrollment terms.</label>
+                <p>Please read the <Link href={COURSE_TERMS_HREF} target="_blank" rel="noopener noreferrer">course enrollment terms</Link> before continuing.</p>
+                <label className={styles.check}>
+                    <input key={JSON.stringify([terms, refundPolicy])} type="checkbox" name="termsAccepted" required />
+                    I have read and agree to the course enrollment terms.
+                </label>
             </fieldset>}
             <div><button type="submit" className={styles.primary} disabled={busy || checkoutOpen}>{busy || checkoutOpen ? "Please wait…" : `Pay ${inr(amount)} securely`}</button></div>
         </form>}
