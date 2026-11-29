@@ -35,8 +35,8 @@ async function compressPhoto(file) {
 }
 
 async function compressPdf(file) {
-    const [renderer, { PDFDocument }] = await Promise.all([import("pdfjs-dist"), import("pdf-lib")]);
-    renderer.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+    const [renderer, { PDFDocument }] = await Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdf-lib")]);
+    renderer.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
     const task = renderer.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false, enableXfa: false, useSystemFonts: true });
     try {
         const source = await task.promise;
