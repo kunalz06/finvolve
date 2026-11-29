@@ -3,6 +3,7 @@ import {
   Cloud,
   CreditCard,
   FileText,
+  GraduationCap,
   Mail,
   Scale,
   ShieldCheck,
@@ -10,12 +11,19 @@ import {
 import Link from "next/link";
 import { SUPPORT_EMAIL, SUPPORT_EMAIL_HREF } from "@/lib/site-contact";
 
+import {
+  COURSE_FEE, COURSE_START, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION,
+  INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, REGISTRATION_DEADLINE,
+  SUSPENSION_POLICY, SUSPENSION_REFUND, inr,
+} from "@/lib/course.mjs";
+
 const sections = [
   { id: "introduction", label: "Introduction" },
   { id: "services", label: "Services" },
   { id: "payments", label: "Quick Start & Payments" },
   { id: "subscriptions", label: "Cloud Subscriptions" },
   { id: "rent-services", label: "Cloud Rent Services" },
+  { id: "course", label: "Course Enrollment" },
   { id: "intellectual-property", label: "Intellectual Property" },
   { id: "liability", label: "Liability" },
   { id: "contact", label: "Contact" },
@@ -99,7 +107,7 @@ export default function Terms() {
                     Terms of Service
                   </h1>
                   <p className="mt-2 text-sm text-[var(--muted)]">
-                    Last updated: October 1, 2026
+                    Last updated 29 November 2026
                   </p>
                 </div>
               </div>
@@ -265,6 +273,27 @@ export default function Terms() {
                       rentals.
                     </li>
                   </ul>
+                </PolicyPanel>
+              </TermsSection>
+
+              <TermsSection id="course" title="3C. Professional Technology Training Program" icon={GraduationCap}>
+                <p className="leading-7">
+                  The course fee is {inr(COURSE_FEE)}. Registration closes on {REGISTRATION_DEADLINE} in Indian Standard Time.
+                  The course starts on {COURSE_START}. Course access requires a verified account and confirmed payment. {PRINT_BOOKING_NOTE}
+                  Printed copies are optional and priced separately.
+                </p>
+                <p className="leading-7">
+                  Applicants must submit accurate enrollment details and one eligible photo identification document. {IDENTITY_POLICY}
+                  GitHub and LinkedIn profile links are optional. See our <Link href="/dev/privacy-policy" className="font-bold text-primary underline">Privacy Policy</Link> for how we handle identification documents.
+                </p>
+                <PolicyPanel>
+                  <h3 className="font-bold text-[var(--heading)]">Suspension and refunds</h3>
+                  <p className="mt-2 leading-7">{SUSPENSION_POLICY} {SUSPENSION_REFUND} The refund is returned through Razorpay to the original payment method.</p>
+                </PolicyPanel>
+                <PolicyPanel>
+                  <h3 className="font-bold text-[var(--heading)]">Course completion and internship</h3>
+                  <p className="mt-2 leading-7">Students who successfully complete the course receive a certificate. {INTERNSHIP_SELECTION}</p>
+                  <p className="mt-2 leading-7">{INTERNSHIP_DURATION}. {INTERNSHIP_STIPEND} {INTERNSHIP_WORK}</p>
                 </PolicyPanel>
               </TermsSection>
 

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Razorpay from "razorpay";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { COURSE_FEE, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, canPublish, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
+import { COURSE_FEE, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, canPublish, courseRefundPolicy, courseSettingsForRelease, printBookingOpen, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
 import { courseCollection } from "./course-environment";
 import { verifyRazorpaySignature } from "./payments";
 
@@ -69,9 +69,9 @@ export async function startCoursePayment(student, identity, registration, settin
         if (current?.paymentStatus === "refunded" || current?.suspended) {
             throw new CourseError("Contact course support about your enrollment.", 409);
         }
-        const settings = { ...DEFAULT_SETTINGS, ...config.data() };
+        const settings = courseSettingsForRelease(config.data());
         const publicSettings = settings.published && canPublish(settings) ? settings : DEFAULT_SETTINGS;
-        const refundPolicy = publicSettings.refundPolicy;
+        const refundPolicy = courseRefundPolicy(publicSettings.refundPolicy);
         const terms = courseTerms(publicSettings);
         if (registration && (registration.refundPolicy !== refundPolicy || JSON.stringify(registration.terms) !== JSON.stringify(terms))) {
             throw new CourseError("The enrollment terms changed. Review the updated terms before continuing.", 409);
@@ -86,6 +86,10 @@ export async function startCoursePayment(student, identity, registration, settin
             graduationDate: registration.graduationDate,
             cgpa: registration.cgpa,
             experience: registration.experience,
+            identityDocument: registration.identityDocument,
+            photoConfirmed: true,
+            github: registration.github,
+            linkedin: registration.linkedin,
             hardcopy: registration.hardcopy,
             address: registration.hardcopy ? registration.address : "",
             email: identity.email,
@@ -98,7 +102,7 @@ export async function startCoursePayment(student, identity, registration, settin
             if (current.amount !== quotedAmount || (registration && current.hardcopy !== registration.hardcopy)) {
                 throw new CourseError("An earlier checkout is saved. Reload the enrollment to review it.", 409);
             }
-            if (!current.termsAcceptedAt) {
+            if (!current.termsAcceptedAt || !current.identityDocument || current.termsVersion !== COURSE_TERMS_VERSION) {
                 if (!accepting) throw new CourseError("Complete the enrollment form and accept the terms first.");
                 if (!enrollmentCheckout(settings).enrollmentOpen) throw new CourseError("Registration is currently closed.", 409);
                 tx.update(ref, accepting);
@@ -111,7 +115,7 @@ export async function startCoursePayment(student, identity, registration, settin
         if (current?.leaseExpires > Date.now()) {
             throw new CourseError("Checkout is being prepared. Please try again shortly.", 409);
         }
-        if (registration.hardcopy && (!settings.published || !canPublish(settings) || !Number.isSafeInteger(settings.hardcopyPrice) || settings.hardcopyPrice <= 0)) {
+        if (registration.hardcopy && (!printBookingOpen() || !settings.published || !canPublish(settings) || !Number.isSafeInteger(settings.hardcopyPrice) || settings.hardcopyPrice <= 0)) {
             throw new CourseError("Printed copies are currently unavailable.", 409);
         }
 
@@ -134,7 +138,7 @@ export async function startCoursePayment(student, identity, registration, settin
     if (reserved.existing) {
         const settled = await reconcileCoursePayment(ref, reserved);
         if (settled.confirmed) return settled;
-        const published = { ...DEFAULT_SETTINGS, ...(await settingsRef.get()).data() };
+        const published = courseSettingsForRelease((await settingsRef.get()).data());
         if (settled.processing || settled.refunded || !enrollmentCheckout(published).enrollmentOpen) {
             throw new CourseError(settled.processing ? "Payment is being confirmed. Check its status shortly." : "Registration is currently closed for this order.", 409);
         }
@@ -207,10 +211,44 @@ export async function settleCoursePayment(ref, payment) {
         }
         if (payment.status !== "captured" || payment.captured !== true) return {};
         if (record.paymentStatus !== "confirmed") {
-            tx.update(ref, { paymentStatus: "confirmed", paymentId: payment.id, confirmedAt: new Date().toISOString() });
+            tx.update(ref, {
+                paymentStatus: "confirmed", paymentId: payment.id, confirmedAt: new Date().toISOString(),
+                ...(record.suspended && record.suspensionReason && !record.suspensionRefund && {
+                    suspensionRefund: { amount: suspensionRefundAmount(record), processedAt: null },
+                }),
+            });
         }
         return { confirmed: true };
     });
+}
+
+export function suspensionRefundAmount(record) {
+    return Math.max(0, Math.floor((record.amount - (record.hardcopyPrice || 0)) / 2));
+}
+
+export async function confirmSuspensionRefund(db, ref, refundId) {
+    const record = (await ref.get()).data();
+    if (!record?.suspended || !record.paymentId || !record.suspensionRefund?.amount) {
+        throw new CourseError("This enrollment has no suspension refund to verify.", 409);
+    }
+    const { razorpay } = paymentClient();
+    const refund = await razorpay.refunds.fetch(refundId).catch(() => null);
+    if (!refund || refund.status !== "processed" || refund.payment_id !== record.paymentId ||
+        Number(refund.amount) !== record.suspensionRefund.amount) {
+        throw new CourseError("Provide a processed Razorpay refund ID for this payment and the exact amount due.");
+    }
+    await db.runTransaction(async (tx) => {
+        const current = (await tx.get(ref)).data();
+        if (!current?.suspended || current.paymentId !== record.paymentId || current.suspensionRefund?.amount !== record.suspensionRefund.amount) {
+            throw new CourseError("Enrollment changed. Reload the record and try again.", 409);
+        }
+        if (current.suspensionRefund.processedAt) {
+            if (current.suspensionRefund.refundId !== refundId) throw new CourseError("A refund is already recorded.", 409);
+            return;
+        }
+        tx.update(ref, { suspensionRefund: { ...current.suspensionRefund, refundId, processedAt: new Date().toISOString() } });
+    });
+    return { ok: true };
 }
 
 export async function reconcileCourseWebhook(orderId, paymentId) {

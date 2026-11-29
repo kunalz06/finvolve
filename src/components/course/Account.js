@@ -35,6 +35,21 @@ export async function courseRequest(user, action, payload) {
     return data;
 }
 
+export async function uploadEnrollmentIdentity(user, file) {
+    const { compressIdentity } = await import("./compressIdentity");
+    const compressed = await compressIdentity(file);
+    const form = new FormData();
+    form.append("identityDocument", compressed, compressed.type === "application/pdf" ? "identification.pdf" : "identification.jpg");
+    const response = await fetch(courseApiUrl(), {
+        method: "POST", cache: "no-store",
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        body: form,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.path) throw new Error(data?.error || "Identity upload failed. Try again.");
+    return data;
+}
+
 export async function uploadCourseFile(user, action, file, fields) {
     const mime = file.type === "application/x-zip-compressed" ? "application/zip" : file.type || ({ pdf: "application/pdf", zip: "application/zip", txt: "text/plain", mp4: "video/mp4", webm: "video/webm" })[file.name.split(".").at(-1).toLowerCase()];
     if (!mime) throw new Error("This file type is unsupported.");

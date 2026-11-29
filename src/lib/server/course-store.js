@@ -1,6 +1,6 @@
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
 import {
-    DEFAULT_SETTINGS, ITEM_TYPES, MODULES, canPublish, isAssessment, summarizeProgress,
+    courseSettingsForRelease, printBookingOpen, ITEM_TYPES, MODULES, canPublish, isAssessment, summarizeProgress,
 } from "@/lib/course.mjs";
 import { COURSE_PLAN_ITEMS, assessmentAvailability, plannedCourseItem } from "@/lib/course-plan.mjs";
 import { courseCollection, courseFilesRoot } from "./course-environment";
@@ -38,17 +38,18 @@ export function configRef(db) {
 }
 
 export async function courseSettings(db) {
-    return { ...DEFAULT_SETTINGS, ...(await configRef(db).get()).data() };
+    return courseSettingsForRelease((await configRef(db).get()).data());
 }
 
 export function publicCourseSettings(settings) {
     const checkout = enrollmentCheckout(settings);
     if (!settings.published || !canPublish(settings)) return { published: false, hardcopyPrice: null, ...checkout };
-    return { ...settings, ...checkout };
+    return { ...settings, printBookingOpen: printBookingOpen(), ...checkout };
 }
 
 export const itemRef = (db, id) => db.collection(COURSE_ITEMS).doc(id);
 export const uploadPrefix = (uid, itemId) => `${courseFilesRoot}/submissions/${uid}/${itemId}`;
+export const identityPrefix = (uid) => `${courseFilesRoot}/identity/${uid}`;
 export const assetPrefix = (uid) => `${courseFilesRoot}/assets/${uid}`;
 
 export function courseItem(id, stored) {
@@ -87,9 +88,10 @@ async function studentWork(ref) {
 
 export function enrollmentView(record) {
     if (!record) return null;
-    const { lease, leaseExpires, ...view } = record;
-    void lease;
-    void leaseExpires;
+    const view = { ...record, hasIdentityDocument: Boolean(record.identityDocument) };
+    delete view.lease;
+    delete view.leaseExpires;
+    delete view.identityDocument;
     return view;
 }
 

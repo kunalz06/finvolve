@@ -1,5 +1,6 @@
 import { getStorage } from "firebase-admin/storage";
 import { getAdminApp } from "@/lib/firebase-admin";
+import { IDENTITY_FILE_LIMIT, IDENTITY_FILE_TYPES } from "@/lib/course.mjs";
 import { CourseError } from "./course-payments";
 import {
     cloudinaryCoursePath, courseCloudinaryConfig, courseCloudinaryDownload, createCourseUpload,
@@ -7,6 +8,7 @@ import {
 } from "./course-cloudinary.mjs";
 
 const FILE_TYPES = {
+    identity: IDENTITY_FILE_TYPES,
     asset: ["application/pdf", "application/zip", "video/mp4", "video/webm", "text/plain"],
     submission: ["application/pdf", "application/zip", "text/plain"],
 };
@@ -27,6 +29,25 @@ export function prepareCourseUpload(prefix, role, { mime, size }) {
     const result = FILE_TYPES[role].includes(mime) && createCourseUpload(cloudinaryConfig(), prefix, { mime, size });
     if (!result) throw new CourseError("This file type or size is unsupported.");
     return result;
+}
+
+export async function uploadIdentityFile(prefix, file) {
+    if (!(file instanceof Blob) || !IDENTITY_FILE_TYPES.includes(file.type) || !file.size || file.size >= IDENTITY_FILE_LIMIT) {
+        throw new CourseError("Upload a PDF or image under 500 KB.");
+    }
+    const header = Buffer.from(await file.slice(0, 5).arrayBuffer());
+    const valid = file.type === "application/pdf" ? header.equals(Buffer.from("%PDF-")) :
+        header.subarray(0, 3).equals(Buffer.from([255, 216, 255]));
+    if (!valid) throw new CourseError("Choose a valid PDF or photo of your identification.");
+
+    const grant = prepareCourseUpload(prefix, "identity", { mime: file.type, size: file.size });
+    const form = new FormData();
+    for (const [key, value] of Object.entries(grant.fields)) form.append(key, value);
+    const name = file.type === "application/pdf" ? "photo-identification.pdf" : "photo-identification.jpg";
+    form.append("file", file, name);
+    const response = await fetch(grant.url, { method: "POST", body: form, signal: AbortSignal.timeout(10000) }).catch(() => null);
+    if (!response?.ok) throw new CourseError("The identity file could not be uploaded. Try again shortly.", 503);
+    return { path: grant.path, name };
 }
 
 export async function confirmedCourseFile(prefix, role, value, acceptedTypes = FILE_TYPES[role]) {

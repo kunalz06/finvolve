@@ -62,3 +62,22 @@ test("private downloads expire and raw public IDs keep exactly one extension", (
     assert.equal(Number(result.searchParams.get("expires_at")), now / 1000 + 300);
     assert.ok(result.searchParams.get("signature"));
 });
+
+
+test("identity grants accept only small documents and issue sixty-second authenticated downloads", () => {
+    const prefix = "course/identity/student";
+    for (const mime of ["application/pdf", "image/jpeg"]) {
+        assert.equal(createCourseUpload(config, prefix, { mime, size: 500_000 }, now), null);
+        const grant = createCourseUpload(config, prefix, { mime, size: 499_999 }, now);
+        const asset = cloudinaryCoursePath(grant.path);
+        assert.equal(asset.identity, true);
+        assert.equal(asset.mime, mime);
+        assert.equal(grant.fields.type, "authenticated");
+        assert.equal(grant.fields.asset_folder, "course/identity");
+        const url = new URL(courseCloudinaryDownload(config, asset, false, now));
+        assert.equal(Number(url.searchParams.get("expires_at")), now / 1000 + 60);
+        assert.equal(url.searchParams.get("type"), "authenticated");
+    }
+    assert.equal(createCourseUpload(config, prefix, { mime: "text/plain", size: 256 }, now), null);
+    assert.equal(createCourseUpload(config, "course/assets/admin", { mime: "image/jpeg", size: 256 }, now), null);
+});

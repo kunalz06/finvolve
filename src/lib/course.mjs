@@ -1,12 +1,26 @@
 export const COURSE_TITLE = "Professional Technology Training Program";
 export const COURSE_FEE = 1_630_000;
-export const REGISTRATION_DATE = "2026-12-03";
-export const REGISTRATION_DEADLINE = "3 December 2026";
-export const REGISTRATION_CLOSE = Date.parse("2026-12-04T00:00:00+05:30");
+export const REGISTRATION_DATE = "2026-12-07";
+export const REGISTRATION_DEADLINE = "7 December 2026";
+export const REGISTRATION_CLOSE = Date.parse("2026-12-08T00:00:00+05:30");
 export const COURSE_START_DATE = "2026-12-14";
 export const COURSE_START = "14 December 2026";
 export const INTERNSHIP_THRESHOLD = 80;
-export const COURSE_TERMS_VERSION = "2026-11-21";
+export const COURSE_TERMS_VERSION = "2026-11-29";
+export const PRINT_BOOKING_DATE = "2026-12-05";
+export const PRINT_BOOKING_LABEL = "5 December 2026";
+export const PRINT_BOOKING_OPEN = Date.parse(`${PRINT_BOOKING_DATE}T00:00:00+05:30`);
+export const IDENTITY_FILE_LIMIT = 500_000;
+export const IDENTITY_FILE_TYPES = ["application/pdf", "image/jpeg"];
+export const INTERNSHIP_DURATION = "Four months, online";
+export const INTERNSHIP_SELECTION = "After the course ends, selected students who successfully complete the course and score above 80% overall will be offered an internship.";
+export const INTERNSHIP_STIPEND = "Months 1 and 2 are unpaid training. Month 3 pays ₹8,000 and month 4 pays ₹12,000. Active participation may earn a bonus of up to ₹1,500.";
+export const INTERNSHIP_WORK = "Hands-on work includes large language models (LLMs), cloud infrastructure, and enterprise software. Timings will be discussed with selected students.";
+export const SUSPENSION_POLICY = "DEV Infinity may suspend course access if it finds a discrepancy in the information provided at enrollment.";
+export const SUSPENSION_REFUND = "A student suspended for a discrepancy in their enrollment details will receive 50% of the course enrollment fee. The separately priced printed materials are excluded from this calculation.";
+export const IDENTITY_POLICY = "Upload one government-issued or college-issued identification document that shows your photo. The file is used to verify your enrollment details and is accessible to authorized course administrators.";
+export const PRINT_BOOKING_NOTE = "Digital study materials are included. Booking for optional printed copies opens on 5 December 2026.";
+export const printBookingOpen = (now = Date.now()) => now >= PRINT_BOOKING_OPEN;
 export const MODULES = [
     { id: "machine-learning", title: "Machine Learning", description: "Explore how models learn from data, and put machine learning fundamentals into practice." },
     { id: "cybersecurity", title: "Cybersecurity", description: "Learn how to recognize common threats, protect systems, and apply core defensive security practices." },
@@ -28,31 +42,50 @@ export const DEFAULT_SETTINGS = {
     hardcopyPrice: null,
     schedule: "",
     refundPolicy: "",
-    internshipDuration: "3 months, online",
-    internshipStipend: "Discussed with interested candidates",
+    internshipDuration: INTERNSHIP_DURATION,
+    internshipStipend: INTERNSHIP_STIPEND,
     internshipOnboarding: "",
     internshipTerms: "",
     completionCriteria: "DEV Infinity confirms successful course completion.",
 };
 
 export function courseTerms(settings) {
-    const duration = settings.internshipDuration || DEFAULT_SETTINGS.internshipDuration;
-    const stipend = settings.internshipStipend || DEFAULT_SETTINGS.internshipStipend;
     return [
         "Students with backlogs may apply.",
         "Enrollment is confirmed after Razorpay confirms the payment. Digital study materials are included. Printed copies are optional when available.",
         "Students who successfully complete the course receive a certificate of completion.",
-        "Students who successfully complete the course and score above 80% are eligible for a paid internship opportunity with DEV Infinity.",
-        `Internship duration and mode: ${duration}`,
-        `Internship stipend: ${stipend}`,
+        IDENTITY_POLICY,
+        SUSPENSION_POLICY,
+        INTERNSHIP_SELECTION,
+        INTERNSHIP_DURATION + ". " + INTERNSHIP_STIPEND,
+        INTERNSHIP_WORK,
         settings.internshipOnboarding,
         settings.internshipTerms,
     ].filter(Boolean);
 }
 
+export function courseRefundPolicy(additionalPolicy) {
+    return [SUSPENSION_REFUND, additionalPolicy?.trim()].filter(Boolean).join("\n\n");
+}
+
+export function courseSettingsForRelease(saved = {}) {
+    return { ...DEFAULT_SETTINGS, ...saved, internshipDuration: INTERNSHIP_DURATION, internshipStipend: INTERNSHIP_STIPEND };
+}
+
+export function courseProfileUrl(value, network) {
+    try {
+        const url = new URL(value);
+        const hosts = network === "github" ? ["github.com", "www.github.com"] : ["linkedin.com", "www.linkedin.com"];
+        const path = network === "github" ? /^\/[a-z0-9][a-z0-9-]{0,38}\/?$/i : /^\/in\/[a-z0-9][a-z0-9%-]*\/?$/i;
+        return url.protocol === "https:" && hosts.includes(url.host) && !url.username && !url.password && path.test(url.pathname)
+            ? url.origin + url.pathname : null;
+    } catch {
+        return null;
+    }
+}
+
 export function canPublish(settings) {
-    return ["internshipDuration", "internshipStipend", "completionCriteria"]
-        .every((key) => settings[key]?.trim());
+    return Boolean(settings.completionCriteria?.trim());
 }
 
 export function registrationOpen(settings, now = Date.now()) {
