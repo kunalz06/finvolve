@@ -1,5 +1,7 @@
 "use client";
 
+import { courseReceipt, receiptDate, receiptFileName, renderReceiptDocument } from "@/lib/receipt-document.mjs";
+import { Notice, useCourseActions } from "./Account";
 import { COURSE_TITLE, inr } from "@/lib/course.mjs";
 import styles from "./course.module.css";
 
@@ -29,8 +31,8 @@ ${testMode ? "<p>Razorpay Test Mode</p>" : ""}
         `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join("")}</dl></main></html>`;
 }
 
-function DocumentActions({ title, description, rows, testMode, fileName }) {
-    const html = printableDocument(title, description, rows, testMode);
+function DocumentActions({ title, description, rows, testMode, fileName, receipt }) {
+    const html = receipt ? renderReceiptDocument(receipt) : printableDocument(title, description, rows, testMode);
 
     function print() {
         const frame = document.createElement("iframe");
@@ -57,32 +59,29 @@ function DocumentActions({ title, description, rows, testMode, fileName }) {
 
     return <div className={styles.actions}>
         <button type="button" className={styles.secondary} onClick={print}>Print {title.toLowerCase()} / save as PDF</button>
-        <button type="button" className={styles.secondary} onClick={download}>Download {title.toLowerCase()}</button>
+        <button type="button" className={styles.secondary} onClick={download}>Download {title.toLowerCase()}{receipt ? " (HTML)" : ""}</button>
     </div>;
 }
 
-export function CourseDocuments({ enrollment, showCertificate = false, testMode = false }) {
+export function CourseDocuments({ user, enrollment, showCertificate = false, testMode = false }) {
+    const { busy, error, message, setMessage, run } = useCourseActions(user);
     if (!enrollment) return null;
-    const hasReceipt = Boolean(enrollment.paymentId && enrollment.confirmedAt);
-    if (!hasReceipt && !showCertificate) return null;
+    const receipt = enrollment.paymentId && enrollment.confirmedAt ? courseReceipt(enrollment, testMode) : null;
+    if (!receipt && !showCertificate) return null;
 
     return <section className={styles.panel} aria-label="Course documents">
-        {hasReceipt && <>
-            <h2>Payment receipt</h2>
-            <p>{inr(enrollment.amount)} · {formatDate(enrollment.confirmedAt)}</p>
-            <DocumentActions title="Payment receipt" fileName="dev-software-course-receipt.html" testMode={testMode}
-                description={COURSE_TITLE} rows={[
-                    ["Student", enrollment.name],
-                    ["Email", enrollment.email],
-                    ["Payment confirmed", formatDate(enrollment.confirmedAt)],
-                    ["Course fee", inr(enrollment.amount - (enrollment.hardcopyPrice || 0))],
-                    ["Printed study materials", enrollment.hardcopyPrice ? inr(enrollment.hardcopyPrice) : null],
-                    ["Amount paid", inr(enrollment.amount)],
-                    ["Razorpay payment ID", enrollment.paymentId],
-                    ["Order reference", enrollment.orderId],
-                    ["Payment status", enrollment.paymentStatus === "refunded" ? "Refunded" : "Confirmed"],
-                ]} />
-        </>}
+        {receipt && <div className={styles.receiptCard}>
+            <div><h2>Payment receipt</h2><p>{receiptDate(receipt.paidAt)} · {receipt.refundNote || (testMode ? "Test payment" : "Payment received")}</p></div>
+            <strong className={styles.receiptAmount}>{inr(receipt.amount)}</strong>
+            <div className={styles.receiptControls}>
+                <DocumentActions title="Payment receipt" fileName={receiptFileName(receipt)} receipt={receipt} />
+                {!testMode && <button type="button" className={styles.secondary} disabled={busy} onClick={() => run(async (request) => {
+                    await request("email-receipt");
+                    setMessage("A fresh receipt link was sent to your enrollment email.");
+                })}>Email receipt</button>}
+                <Notice error={error} message={message} />
+            </div>
+        </div>}
         {showCertificate && <>
             <h2>Certificate of completion</h2>
             {enrollment.courseCompleted ? <DocumentActions title="Certificate of completion" fileName="dev-software-course-certificate.html" testMode={testMode}

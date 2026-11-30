@@ -200,7 +200,7 @@ function Enrollment({ user, data, update, refresh }) {
             </fieldset>}
             <div><button type="submit" className={styles.primary} disabled={busy || checkoutOpen}>{busy || checkoutOpen ? "Please wait…" : `Pay ${inr(amount)} securely`}</button></div>
         </form>}
-        {unavailable && <CourseDocuments enrollment={enrollment} testMode={settings.preview} />}
+        {unavailable && <CourseDocuments user={user} enrollment={enrollment} testMode={settings.preview} />}
         {locked && !unavailable && <button type="button" className={styles.secondary} disabled={busy || checkoutOpen} onClick={() => run((request) => check(request))}>Check payment status</button>}
     </section>;
 }
@@ -237,7 +237,7 @@ function Dashboard({ user, data, refresh }) {
     return <>
         <p className={styles.banner} role="status"><strong>Enrollment confirmed.</strong> Reference {enrollment.orderId}</p>
         <PrintBooking user={user} enrollment={enrollment} settings={data.settings} refresh={refresh} />
-        <CourseDocuments enrollment={enrollment} showCertificate testMode={data.settings.preview} />
+        <CourseDocuments user={user} enrollment={enrollment} showCertificate testMode={data.settings.preview} />
         <div className={styles.split}>
             <section className={styles.panel}>
                 <h2>Your progress</h2>

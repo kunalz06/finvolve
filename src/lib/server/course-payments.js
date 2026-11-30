@@ -3,6 +3,9 @@ import Razorpay from "razorpay";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { COURSE_FEE, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, canPublish, courseRefundPolicy, courseSettingsForRelease, printBookingOpen, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
 import { courseCollection } from "./course-environment";
+import { courseReceipt } from "../receipt-document.mjs";
+import { isReceiptPaymentId } from "./receipt-links.mjs";
+import { queueReceiptEmail, receiptRef } from "./payment-receipts";
 import { verifyRazorpaySignature } from "./payments";
 
 const SOURCE = "professional_technology_course";
@@ -199,20 +202,32 @@ export async function reconcileCoursePayment(ref, record, checkout) {
 }
 
 export async function settleCoursePayment(ref, payment) {
+    if (!isReceiptPaymentId(payment?.id)) return {};
     const db = getAdminDb();
-    return db.runTransaction(async (tx) => {
+    const result = await db.runTransaction(async (tx) => {
         const record = (await tx.get(ref)).data();
         if (!record || record.orderId !== payment.order_id || record.amount !== Number(payment.amount) || payment.currency !== "INR") return {};
         if (record.paymentId && record.paymentId !== payment.id) return {};
         if (record.paymentStatus === "refunded") return { refunded: true };
         if (payment.status === "refunded" || Number(payment.amount_refunded || 0) >= record.amount) {
             tx.update(ref, { paymentStatus: "refunded", paymentId: payment.id, refundedAt: new Date().toISOString() });
+            if (record.confirmedAt) {
+                tx.set(receiptRef(db, payment.id), courseReceipt({ ...record, paymentId: payment.id, paymentStatus: "refunded" },
+                    enrollmentCheckout(DEFAULT_SETTINGS).paymentMode === "test"), { merge: true });
+            }
             return { refunded: true };
         }
         if (payment.status !== "captured" || payment.captured !== true) return {};
+        const confirmedAt = record.confirmedAt || new Date().toISOString();
+        const receipt = receiptRef(db, payment.id);
+        const exists = (await tx.get(receipt)).exists;
+        if (!exists) {
+            tx.create(receipt, courseReceipt({ ...record, confirmedAt, paymentId: payment.id, paymentStatus: "confirmed" },
+                enrollmentCheckout(DEFAULT_SETTINGS).paymentMode === "test"));
+        }
         if (record.paymentStatus !== "confirmed") {
             tx.update(ref, {
-                paymentStatus: "confirmed", paymentId: payment.id, confirmedAt: new Date().toISOString(),
+                paymentStatus: "confirmed", paymentId: payment.id, confirmedAt,
                 ...(record.suspended && record.suspensionReason && !record.suspensionRefund && {
                     suspensionRefund: { amount: suspensionRefundAmount(record), processedAt: null },
                 }),
@@ -220,6 +235,8 @@ export async function settleCoursePayment(ref, payment) {
         }
         return { confirmed: true };
     });
+    if (result.confirmed) queueReceiptEmail(db, payment.id);
+    return result;
 }
 
 export function suspensionRefundAmount(record) {
@@ -246,7 +263,12 @@ export async function confirmSuspensionRefund(db, ref, refundId) {
             if (current.suspensionRefund.refundId !== refundId) throw new CourseError("A refund is already recorded.", 409);
             return;
         }
-        tx.update(ref, { suspensionRefund: { ...current.suspensionRefund, refundId, processedAt: new Date().toISOString() } });
+        const suspensionRefund = { ...current.suspensionRefund, refundId, processedAt: new Date().toISOString() };
+        tx.update(ref, { suspensionRefund });
+        if (current.confirmedAt && isReceiptPaymentId(current.paymentId)) {
+            tx.set(receiptRef(db, current.paymentId), courseReceipt({ ...current, suspensionRefund },
+                enrollmentCheckout(DEFAULT_SETTINGS).paymentMode === "test"), { merge: true });
+        }
     });
     return { ok: true };
 }

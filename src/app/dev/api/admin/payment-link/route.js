@@ -4,6 +4,7 @@ import { getAdminDb, verifyAdminFromRequest } from "@/lib/firebase-admin";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
 import { createPaymentToken, hashToken, PAYMENT_PURPOSE, PAYMENT_SOURCE } from "@/lib/server/payments";
 import { checkRateLimit, getRequestIp } from "@/lib/server/rate-limit";
+import { PAYMENT_GATEWAY_NOTICE } from "@/lib/payment-guidance.mjs";
 import { renderPaymentLinkHtml, sendNewsletterMail } from "@/lib/server/newsletter";
 import { getCanonicalSiteUrl } from "@/lib/server/site-url";
 
@@ -101,7 +102,7 @@ export async function POST(request) {
             await sendNewsletterMail({
                 to: payload.clientEmail,
                 subject: "Your Dev Software payment link",
-                text: `Hi ${payload.clientName},\n\nYour secure Dev Software payment link is ready.\n\nAmount: INR ${payload.amount.toLocaleString("en-IN")}\nExpires: ${expiresAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}\n\nOpen the link: ${paymentUrl}`,
+                text: `Hi ${payload.clientName},\n\nYour secure Dev Software payment link is ready.\n\nAmount: INR ${payload.amount.toLocaleString("en-IN")}\nExpires: ${expiresAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}\n\n${PAYMENT_GATEWAY_NOTICE}\nPay with Razorpay: ${paymentUrl}`,
                 html: renderPaymentLinkHtml({
                     clientName: payload.clientName,
                     amount: payload.amount,
