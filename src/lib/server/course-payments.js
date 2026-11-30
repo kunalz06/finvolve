@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Razorpay from "razorpay";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { COURSE_FEE, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, canPublish, courseRefundPolicy, courseSettingsForRelease, printBookingOpen, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
+import { COURSE_ENROLLMENT_TYPES, COURSE_TERMS_VERSION, courseEnrollmentType, DEFAULT_SETTINGS, canPublish, courseRefundPolicy, courseSettingsForRelease, printBookingOpen, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
 import { courseCollection } from "./course-environment";
 import { courseReceipt } from "../receipt-document.mjs";
 import { isReceiptPaymentId } from "./receipt-links.mjs";
@@ -85,9 +85,13 @@ export async function startCoursePayment(student, identity, registration, settin
             name,
             phone: registration.phone,
             dateOfBirth: registration.dateOfBirth,
-            fieldOfStudy: registration.fieldOfStudy,
-            graduationDate: registration.graduationDate,
-            cgpa: registration.cgpa,
+            enrollmentType: registration.enrollmentType,
+            fieldOfStudy: registration.fieldOfStudy ?? null,
+            graduationDate: registration.graduationDate ?? null,
+            cgpa: registration.cgpa ?? null,
+            qualification: registration.qualification ?? null,
+            currentRole: registration.currentRole ?? null,
+            learningGoal: registration.learningGoal ?? null,
             experience: registration.experience,
             identityDocument: registration.identityDocument,
             photoConfirmed: true,
@@ -102,7 +106,7 @@ export async function startCoursePayment(student, identity, registration, settin
             refundPolicyAccepted: refundPolicy,
         };
         if (current?.orderId) {
-            if (current.amount !== quotedAmount || (registration && current.hardcopy !== registration.hardcopy)) {
+            if (current.amount !== quotedAmount || (registration && (current.hardcopy !== registration.hardcopy || courseEnrollmentType(current) !== registration.enrollmentType))) {
                 throw new CourseError("An earlier checkout is saved. Reload the enrollment to review it.", 409);
             }
             if (!current.termsAcceptedAt || !current.identityDocument || current.termsVersion !== COURSE_TERMS_VERSION) {
@@ -123,10 +127,11 @@ export async function startCoursePayment(student, identity, registration, settin
         }
 
         const hardcopyPrice = registration.hardcopy ? settings.hardcopyPrice : 0;
-        if (COURSE_FEE + hardcopyPrice !== quotedAmount) throw new CourseError("The price changed. Reload the enrollment to review it.", 409);
+        const amount = COURSE_ENROLLMENT_TYPES[registration.enrollmentType].fee + hardcopyPrice;
+        if (amount !== quotedAmount) throw new CourseError("The price changed. Reload the enrollment to review it.", 409);
         const details = {
             ...accepting,
-            amount: COURSE_FEE + hardcopyPrice,
+            amount,
             hardcopyPrice,
             paymentStatus: "pending",
             createdAt: current?.createdAt || new Date().toISOString(),

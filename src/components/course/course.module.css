@@ -64,7 +64,10 @@
     .hero .actions :is(.primary, .secondary) { min-height: 56px; min-width: clamp(167px, 15vw, 225px); }
     .offer .verticalActions .primary { min-height: 55px; }
 }
-.course .price { color: var(--course-text); font-size: clamp(38px, 4.6vw, 66px); line-height: 1.05; margin: 0 0 17px; font-weight: 800; }
+.courseFees { display: grid; gap: 8px; margin: 9px 0 17px; }
+.courseFees > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.courseFees dt { color: var(--muted); font-size: .88rem; }
+.courseFees dd { margin: 0; color: var(--course-text); font-size: clamp(1.15rem, 2.35vw, 1.75rem); font-weight: 800; }
 .course .offerNote { font-size: .92rem; margin-top: 8px; }
 .section { padding-block: 28px; scroll-margin-top: 100px; }
 .section h2, .bottom h2 { font-size: clamp(28px, 3.4vw, 47px); text-wrap: initial; }
@@ -152,8 +155,7 @@
     .dates dt { font-size: .69rem; letter-spacing: .025em; white-space: nowrap; }
     .dates dd { font-size: .97rem; }
     .offerBody { display: none; }
-    .course .mobileFee { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-    .mobileFee strong { color: var(--course-text); font-size: 1.44rem; }
+    .course .mobileFee { display: block; max-width: 24rem; }
     .course .mobileClosed { display: block; margin-top: 9px; }
     .formats { grid-template-columns: 1fr 1fr; }
     .internship { gap: 13px; padding: 18px; }

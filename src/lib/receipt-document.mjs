@@ -1,4 +1,4 @@
-import { COURSE_TITLE, inr } from "./course.mjs";
+import { COURSE_ENROLLMENT_TYPES, COURSE_TITLE, inr } from "./course.mjs";
 
 const shortDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) =>
@@ -15,7 +15,7 @@ export function courseReceipt(record, testMode = false) {
         reference: record.orderId, paymentId: record.paymentId, paidAt: record.confirmedAt,
         amount: record.amount, title: COURSE_TITLE, testMode,
         items: [
-            ["Course enrollment", record.amount - materials],
+            [record.enrollmentType === "upskilling" ? `Course enrollment · ${COURSE_ENROLLMENT_TYPES.upskilling.label}` : "Course enrollment", record.amount - materials],
             ...(materials ? [["Printed study materials", materials]] : []),
         ],
         ...(record.paymentStatus === "refunded" && { refundNote: "This payment was refunded." }),

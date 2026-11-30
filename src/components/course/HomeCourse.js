@@ -5,7 +5,7 @@ import { ArrowRight, GraduationCap } from "lucide-react";
 import Button from "@/components/ui/Button";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
 import {
-  COURSE_FEE, COURSE_START, COURSE_TITLE, INTERNSHIP_THRESHOLD, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_LABEL, REGISTRATION_DEADLINE, inr,
+  COURSE_ENROLLMENT_TYPES, COURSE_START, COURSE_TITLE, INTERNSHIP_THRESHOLD, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_LABEL, REGISTRATION_DEADLINE, inr,
 } from "@/lib/course.mjs";
 import styles from "../DevHome.module.css";
 
@@ -27,7 +27,8 @@ export default function HomeCourse() {
             </ul>
             <p className={styles.courseDescription}>Four weeks of live classes, recordings, assignments, and practical projects, ending with a final exam. Digital study materials are included.</p>
             <dl className={styles.courseFacts}>
-              <div><dt>Course fee</dt><dd>{inr(COURSE_FEE)}</dd></div>
+              <div><dt>Current student fee</dt><dd>{inr(COURSE_ENROLLMENT_TYPES.student.fee)}</dd></div>
+              <div><dt>Graduate and upskilling fee</dt><dd>{inr(COURSE_ENROLLMENT_TYPES.upskilling.fee)}</dd></div>
               <div><dt>Registration deadline</dt><dd>{REGISTRATION_DEADLINE}</dd></div>
               <div><dt>Course starts</dt><dd>{COURSE_START}</dd></div>
               <div><dt>Printed-copy bookings</dt><dd>{PRINT_BOOKING_LABEL}</dd></div>

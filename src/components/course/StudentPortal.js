@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { COURSE_FEE, COURSE_TERMS_HREF, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, MODULES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
+import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, COURSE_TERMS_HREF, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, MODULES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
 import { AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, uploadEnrollmentIdentity, useCourseAccount, useCourseActions } from "./Account";
 import { CourseDocuments } from "./CourseDocuments";
 import styles from "./course.module.css";
@@ -80,6 +80,7 @@ function Enrollment({ user, data, update, refresh }) {
     const { enrollment, identity, settings } = data;
     const googleName = identity?.provider === "google.com" ? identity.name : "";
     const identityUpload = useRef(null);
+    const [selectedEnrollmentType, setEnrollmentType] = useState(() => courseEnrollmentType(enrollment));
     const [selectedHardcopy, setHardcopy] = useState(false);
     const [checkoutOpen, setCheckoutOpen] = useState(false);
     const { busy, error, message, setMessage, run } = useCourseActions(user);
@@ -90,7 +91,9 @@ function Enrollment({ user, data, update, refresh }) {
     const refundPolicy = courseRefundPolicy(applicableSettings.refundPolicy);
     const printedPrice = locked ? enrollment.hardcopyPrice : settings.printBookingOpen ? settings.hardcopyPrice : null;
     const hardcopy = locked ? enrollment.hardcopy : Boolean(printedPrice && selectedHardcopy);
-    const amount = locked ? enrollment.amount : COURSE_FEE + (hardcopy ? printedPrice : 0);
+    const enrollmentType = locked ? courseEnrollmentType(enrollment) : selectedEnrollmentType;
+    const enrollmentOption = COURSE_ENROLLMENT_TYPES[enrollmentType];
+    const amount = locked ? enrollment.amount : enrollmentOption.fee + (hardcopy ? printedPrice : 0);
 
     async function check(request, checkout) {
         const result = await request("check-payment", { checkout });
@@ -111,8 +114,13 @@ function Enrollment({ user, data, update, refresh }) {
             const details = await request("start-payment", {
                 registration: needsForm ? {
                     name: googleName ? undefined : form.get("name"), phone: form.get("phone"), dateOfBirth: form.get("dateOfBirth"),
-                    fieldOfStudy: form.get("fieldOfStudy"), graduationDate: form.get("graduationDate"),
-                    cgpa: form.get("cgpa"), experience: form.get("experience"),
+                    enrollmentType,
+                    ...(enrollmentType === "student" ? {
+                        fieldOfStudy: form.get("fieldOfStudy"), graduationDate: form.get("graduationDate"), cgpa: form.get("cgpa"),
+                    } : {
+                        qualification: form.get("qualification"), currentRole: form.get("currentRole"), learningGoal: form.get("learningGoal"),
+                    }),
+                    experience: form.get("experience"),
                     identityDocument: identityUpload.current, photoConfirmed: form.has("photoConfirmed"),
                     github: form.get("github"), linkedin: form.get("linkedin"),
                     address: form.get("address") || "", hardcopy,
@@ -156,19 +164,33 @@ function Enrollment({ user, data, update, refresh }) {
         {!unavailable && !settings.enrollmentOpen && <p className={styles.banner}>{closedMessage}</p>}
         {!unavailable && settings.enrollmentOpen && <form className={styles.fields} onSubmit={pay}>
             {settings.paymentMode === "test" && <p className={styles.banner}>Razorpay Test Mode. No real payment will be collected.</p>}
-            {!needsForm ? <p>Checkout details are saved for {enrollment.name}. Materials: {hardcopy ? "digital and printed copies" : "digital copies"}.</p> : <>
+            {!needsForm ? <p>Checkout details are saved for {enrollment.name}. {enrollmentOption.label}. Materials: {hardcopy ? "digital and printed copies" : "digital copies"}.</p> : <>
+                {!locked ? <fieldset className={styles.fields}>
+                    <legend>Enrollment type</legend>
+                    {Object.entries(COURSE_ENROLLMENT_TYPES).map(([type, option]) =>
+                        <label key={type} className={styles.check}>
+                            <input type="radio" name="enrollmentType" value={type} checked={enrollmentType === type}
+                                disabled={busy || checkoutOpen} onChange={() => setEnrollmentType(type)} />
+                            {option.label} · {inr(option.fee)}
+                        </label>
+                    )}
+                </fieldset> : <p>Enrollment type · {enrollmentOption.label}</p>}
                 {googleName
                     ? <label>Full name<input name="name" autoComplete="name" value={googleName} readOnly /></label>
                     : <label>Full name<input name="name" autoComplete="name" defaultValue={enrollment?.name || user.displayName || ""} required minLength={2} maxLength={120} /></label>}
                 <label>Contact number<input name="phone" autoComplete="tel" type="tel" defaultValue={enrollment?.phone || ""} required minLength={7} maxLength={24} /></label>
                 <label>Email address<input name="email" type="email" value={identity?.email || user.email || ""} readOnly /></label>
-                <div className={styles.split}>
-                    <label>Date of birth<input type="date" name="dateOfBirth" required max={new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10)} defaultValue={enrollment?.dateOfBirth || ""} /></label>
+                <label>Date of birth<input type="date" name="dateOfBirth" required max={new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10)} defaultValue={enrollment?.dateOfBirth || ""} /></label>
+                {enrollmentType === "student" ? <Fragment key="student">
                     <label>Expected graduation date<input type="date" name="graduationDate" required defaultValue={enrollment?.graduationDate || ""} /></label>
-                </div>
-                <label>Current field of study<input name="fieldOfStudy" maxLength={160} required defaultValue={enrollment?.fieldOfStudy || ""} /></label>
-                <label>Current CGPA<input name="cgpa" inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" maxLength={12} required defaultValue={enrollment?.cgpa || ""} /></label>
-                <p>Students with backlogs can apply.</p>
+                    <label>Current field of study<input name="fieldOfStudy" maxLength={160} required defaultValue={enrollment?.fieldOfStudy || ""} /></label>
+                    <label>Current CGPA<input name="cgpa" inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" maxLength={12} required defaultValue={enrollment?.cgpa || ""} /></label>
+                    <p>Students with backlogs can apply.</p>
+                </Fragment> : <Fragment key="upskilling">
+                    <label>Highest qualification or training (optional)<input name="qualification" maxLength={160} defaultValue={enrollment?.qualification || ""} /></label>
+                    <label>Current role or occupation (optional)<input name="currentRole" maxLength={160} defaultValue={enrollment?.currentRole || ""} /></label>
+                    <label>What would you like to learn?<textarea name="learningGoal" maxLength={1000} required defaultValue={enrollment?.learningGoal || ""} /></label>
+                </Fragment>}
                 <label>Previous experience (optional)<textarea name="experience" maxLength={1500} defaultValue={enrollment?.experience || ""} /></label>
                 <label>GitHub profile (optional)<input type="url" name="github" maxLength={240} placeholder="https://github.com/username" defaultValue={enrollment?.github || ""} /></label>
                 <label>LinkedIn profile (optional)<input type="url" name="linkedin" maxLength={240} placeholder="https://www.linkedin.com/in/your-profile" defaultValue={enrollment?.linkedin || ""} /></label>
@@ -189,12 +211,12 @@ function Enrollment({ user, data, update, refresh }) {
                 </fieldset>
                 {hardcopy && <label>Delivery address<textarea name="address" autoComplete="street-address" required minLength={10} maxLength={600} defaultValue={enrollment?.address || ""} /></label>}
             </>}
-            <p><strong>Total {inr(amount)}</strong></p>
+            <p aria-live="polite"><strong>Total {inr(amount)}</strong></p>
             {needsForm && <fieldset className={styles.fields}>
                 <legend>Enrollment terms</legend>
                 <p>Please read the <Link href={COURSE_TERMS_HREF} target="_blank" rel="noopener noreferrer">course enrollment terms</Link> before continuing.</p>
                 <label className={styles.check}>
-                    <input key={JSON.stringify([terms, refundPolicy])} type="checkbox" name="termsAccepted" required />
+                    <input key={JSON.stringify([terms, refundPolicy, enrollmentType, amount])} type="checkbox" name="termsAccepted" required />
                     I have read and agree to the course enrollment terms.
                 </label>
             </fieldset>}

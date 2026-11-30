@@ -46,13 +46,10 @@ const itemSchema = z.object({
     asset: file.nullable(),
 });
 
-const enrollmentDetails = z.object({
+const sharedEnrollmentDetails = {
     name: text(120).optional(),
     phone: text(24).regex(/^\+?[\d\s().-]{7,23}$/).refine((value) => value.replace(/\D/g, "").length >= 7),
     dateOfBirth: z.iso.date().refine((date) => date <= new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10), { message: "Date of birth cannot be in the future." }),
-    fieldOfStudy: text(160).min(1),
-    graduationDate: z.iso.date(),
-    cgpa: text(12).regex(/^\d+(?:\.\d+)?$/),
     experience: text(1500),
     identityDocument: file,
     github: text(240).optional().transform((value) => value ? courseProfileUrl(value, "github") : "").refine((value) => value !== null, "Enter a valid HTTPS GitHub profile link."),
@@ -64,7 +61,24 @@ const enrollmentDetails = z.object({
     termsAccepted: z.literal(true),
     refundPolicy: text(4500),
     terms: z.array(text(4100)).min(7).max(12),
-}).refine((v) => !v.hardcopy || v.address.length >= 10, { message: "Enter the delivery address for printed copies." });
+};
+
+const enrollmentDetails = z.discriminatedUnion("enrollmentType", [
+    z.object({
+        ...sharedEnrollmentDetails,
+        enrollmentType: z.literal("student"),
+        fieldOfStudy: text(160).min(1),
+        graduationDate: z.iso.date(),
+        cgpa: text(12).regex(/^\d+(?:\.\d+)?$/),
+    }),
+    z.object({
+        ...sharedEnrollmentDetails,
+        enrollmentType: z.literal("upskilling"),
+        qualification: text(160),
+        currentRole: text(160),
+        learningGoal: text(1000).min(1),
+    }),
+]).refine((v) => !v.hardcopy || v.address.length >= 10, { message: "Enter the delivery address for printed copies." });
 
 const schema = z.discriminatedUnion("action", [
     z.object({ action: z.literal("student") }),

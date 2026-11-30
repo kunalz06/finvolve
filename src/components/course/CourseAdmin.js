@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ITEM_TYPES, MODULES, REGISTRATION_DEADLINE, inr, isAssessment } from "@/lib/course.mjs";
+import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, ITEM_TYPES, MODULES, REGISTRATION_DEADLINE, inr, isAssessment } from "@/lib/course.mjs";
 import { AccountForm, Notice, SignOut, courseRequest, openFile, uploadCourseFile, useCourseAccount, useCourseActions } from "./Account";
 import { plannedCourseItem, rubricMarks } from "@/lib/course-plan.mjs";
 import styles from "./course.module.css";
@@ -235,6 +235,10 @@ function StudentRecord({ user, uid, items, refreshList }) {
         <dl className={styles.terms}>
             <div><dt>Contact</dt><dd>{enrollment.email} · {enrollment.phone}</dd></div>
             {enrollment.dateOfBirth && <div><dt>Date of birth</dt><dd>{enrollment.dateOfBirth}</dd></div>}
+            <div><dt>Enrollment type</dt><dd>{COURSE_ENROLLMENT_TYPES[courseEnrollmentType(enrollment)].label}</dd></div>
+            {enrollment.qualification && <div><dt>Qualification or training</dt><dd>{enrollment.qualification}</dd></div>}
+            {enrollment.currentRole && <div><dt>Role or occupation</dt><dd>{enrollment.currentRole}</dd></div>}
+            {enrollment.learningGoal && <div><dt>Learning goal</dt><dd>{enrollment.learningGoal}</dd></div>}
             {enrollment.fieldOfStudy && <div><dt>Academic details</dt><dd>{enrollment.fieldOfStudy} · Expected graduation {enrollment.graduationDate} · Current CGPA {enrollment.cgpa}</dd></div>}
             {enrollment.github && <div><dt>GitHub</dt><dd><a href={enrollment.github} target="_blank" rel="noreferrer">Open GitHub profile</a></dd></div>}
             {enrollment.linkedin && <div><dt>LinkedIn</dt><dd><a href={enrollment.linkedin} target="_blank" rel="noreferrer">Open LinkedIn profile</a></dd></div>}
