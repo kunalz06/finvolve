@@ -1,5 +1,13 @@
 export const COURSE_TITLE = "Professional Technology Training Program";
 export const COURSE_FEE = 1_630_000;
+export const COURSE_ENROLLMENT_TYPES = {
+    student: { label: "Current college or university student", fee: COURSE_FEE },
+    upskilling: { label: "Graduate or upskilling learner", fee: COURSE_FEE + 200_000 },
+};
+
+export function courseEnrollmentType(record) {
+    return record?.enrollmentType === "upskilling" ? "upskilling" : "student";
+}
 export const REGISTRATION_DATE = "2026-12-07";
 export const REGISTRATION_DEADLINE = "7 December 2026";
 export const REGISTRATION_CLOSE = Date.parse("2026-12-08T00:00:00+05:30");

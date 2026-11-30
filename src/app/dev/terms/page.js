@@ -13,7 +13,7 @@ import { ANNUAL_DISCOUNT_PERCENT, CLOUD_MODEL_GROUPS, getPlan, planOptions, SUBS
 import { SUPPORT_EMAIL, SUPPORT_EMAIL_HREF } from "@/lib/site-contact";
 
 import EnrollmentTerms from "@/components/course/EnrollmentTerms";
-import { COURSE_FEE, COURSE_START, COURSE_TITLE, PRINT_BOOKING_NOTE, REGISTRATION_DEADLINE, inr } from "@/lib/course.mjs";
+import { COURSE_ENROLLMENT_TYPES, COURSE_START, COURSE_TITLE, PRINT_BOOKING_NOTE, REGISTRATION_DEADLINE, inr } from "@/lib/course.mjs";
 
 const sections = [
   { id: "introduction", label: "Introduction" },
@@ -268,7 +268,9 @@ export default function Terms() {
 
               <TermsSection id="course" title="3C. Course Enrollment Terms" icon={GraduationCap}>
                 <p className="leading-7">
-                  The {COURSE_TITLE} fee is {inr(COURSE_FEE)}. Registration closes on {REGISTRATION_DEADLINE} in Indian Standard Time.
+                  The {COURSE_TITLE} costs {inr(COURSE_ENROLLMENT_TYPES.student.fee)} for current college or university students
+                  and {inr(COURSE_ENROLLMENT_TYPES.upskilling.fee)} for graduates and other upskilling learners.
+                  Registration closes on {REGISTRATION_DEADLINE} in Indian Standard Time.
                   The course starts on {COURSE_START}. Course access requires a verified account and confirmed payment. {PRINT_BOOKING_NOTE}
                   Printed copies are optional and priced separately.
                 </p>

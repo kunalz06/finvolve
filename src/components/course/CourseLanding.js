@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, ClipboardCheck, Layers3, Laptop, Play, Shield, Video } from "lucide-react";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
-import { COURSE_FEE, COURSE_START, COURSE_START_DATE, COURSE_TERMS_HREF, COURSE_TITLE, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_NOTE, REGISTRATION_DATE, REGISTRATION_DEADLINE, SUSPENSION_POLICY, courseRefundPolicy, inr } from "@/lib/course.mjs";
+import { COURSE_ENROLLMENT_TYPES, COURSE_START, COURSE_START_DATE, COURSE_TERMS_HREF, COURSE_TITLE, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, MODULES, PRINT_BOOKING_NOTE, REGISTRATION_DATE, REGISTRATION_DEADLINE, SUSPENSION_POLICY, courseRefundPolicy, inr } from "@/lib/course.mjs";
 import { CourseGrading, CoursePrerequisites, CourseSchedule } from "./CoursePlan";
 import CourseStack from "./CourseStack";
 import styles from "./course.module.css";
@@ -23,9 +23,13 @@ export default function CourseLanding({ allowDraft }) {
         </section></div>;
     }
 
+    const fees = <dl className={styles.courseFees}>
+        <div><dt>Current students</dt><dd>{inr(COURSE_ENROLLMENT_TYPES.student.fee)}</dd></div>
+        <div><dt>Graduates and upskilling learners</dt><dd>{inr(COURSE_ENROLLMENT_TYPES.upskilling.fee)}</dd></div>
+    </dl>;
     const closed = settings?.published && !settings.enrollmentOpen;
     const faqs = [
-        ["How do I enroll?", "Create an account or sign in, enter your registration details, upload a photo ID, accept the terms, and complete checkout. Your dashboard unlocks after payment is confirmed."],
+        ["How do I enroll?", "Create an account or sign in, choose your enrollment type, enter your details, upload a photo ID, accept the terms, and complete checkout. Your dashboard unlocks after payment is confirmed."],
         ["Which photo ID can I use?", IDENTITY_POLICY],
         ["What study materials are included?", PRINT_BOOKING_NOTE],
         ["When are live classes?", settings?.schedule || "See the weekly plan for class dates and times in IST. Enrolled students can get joining links in the portal when they are posted."],
@@ -48,7 +52,7 @@ export default function CourseLanding({ allowDraft }) {
                                 <div><CalendarDays aria-hidden="true" /><div><dt>Registration deadline</dt><dd><time dateTime={REGISTRATION_DATE}>{REGISTRATION_DEADLINE}</time></dd></div></div>
                                 <div><CalendarDays aria-hidden="true" /><div><dt>Course starts</dt><dd><time dateTime={COURSE_START_DATE}>{COURSE_START}</time></dd></div></div>
                             </dl>
-                            <p className={styles.mobileFee}>Course fee <strong>{inr(COURSE_FEE)}</strong></p>
+                            <div className={styles.mobileFee}>{fees}</div>
                             <CourseActions closed={closed} />
                             {closed && <p className={styles.mobileClosed}>Registration is currently closed.</p>}
                         </div>
@@ -56,7 +60,7 @@ export default function CourseLanding({ allowDraft }) {
                             <Image className={styles.art} src="/course/red-gears.webp" alt="" width={1000} height={500} priority />
                             <div className={styles.offerBody}>
                                 <p className={styles.eyebrow}>Course enrollment</p>
-                                <p className={styles.price}>{inr(COURSE_FEE)}</p>
+                                {fees}
                                 <CourseActions closed={closed} vertical />
                                 {settings?.published && !settings.enrollmentOpen && <p className={styles.offerNote}>Registration is currently closed.</p>}
                             </div>

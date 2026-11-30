@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createReceiptToken, verifyReceiptToken, RECEIPT_LINK_DAYS } from "../src/lib/server/receipt-links.mjs";
+import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType } from "../src/lib/course.mjs";
 import { courseReceipt, receiptFileName, renderReceiptDocument } from "../src/lib/receipt-document.mjs";
 import { renderEmail } from "../src/lib/server/email-template.js";
 import { PAYMENT_GATEWAY_NOTICE } from "../src/lib/payment-guidance.mjs";
@@ -47,4 +48,14 @@ test("receipt email uses a prominent total and a download button, payment reques
     });
     assert.match(request, /Cashfree is temporarily unavailable/);
     assert.ok(request.indexOf(PAYMENT_GATEWAY_NOTICE) < request.indexOf("Pay with Razorpay"));
+});
+
+test("enrollment prices distinguish current students and upskilling learners", () => {
+    const { student, upskilling } = COURSE_ENROLLMENT_TYPES;
+    assert.equal(student.fee, 1_630_000);
+    assert.equal(upskilling.fee - student.fee, 200_000);
+    assert.equal(courseEnrollmentType({ amount: student.fee }), "student");
+
+    const receipt = courseReceipt({ enrollmentType: "upskilling", amount: upskilling.fee + 120_000, hardcopyPrice: 120_000 });
+    assert.deepEqual(receipt.items, [[`Course enrollment · ${upskilling.label}`, 1_830_000], ["Printed study materials", 120_000]]);
 });
