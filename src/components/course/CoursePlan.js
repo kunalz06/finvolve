@@ -2,14 +2,19 @@ import { ASSESSMENT_WEIGHTS, CLASS_TIME, COURSE_END, COURSE_PREREQUISITES, COURS
 import { COURSE_START } from "@/lib/course.mjs";
 import styles from "./course.module.css";
 
-export default function CoursePlan() {
-    return <>
+export function CoursePrerequisites() {
+    return (
         <section className={styles.section} aria-labelledby="prerequisites-heading">
             <h2 id="prerequisites-heading">Before you join</h2>
             <p>Each module starts at an intermediate level and progresses to advanced applications. Review these foundations before the first class.</p>
             <ul className={styles.planList}>{COURSE_PREREQUISITES.map((item) => <li key={item}>{item}</li>)}</ul>
         </section>
-        <section className={styles.section} aria-labelledby="course-plan-heading" id="course-plan">
+    );
+}
+
+export function CourseSchedule() {
+    return (
+        <section className={styles.section} aria-labelledby="course-plan-heading">
             <h2 id="course-plan-heading">Four-week course plan</h2>
             <p>{COURSE_START} to {COURSE_END}. Three 90-minute live sessions per week, {CLASS_TIME}, plus 3–5 hours of independent work each week. The final exam is two hours.</p>
             <div className={styles.faqs}>
@@ -25,6 +30,11 @@ export default function CoursePlan() {
                 ))}
             </div>
         </section>
+    );
+}
+
+export function CourseGrading() {
+    return (
         <section className={styles.section} aria-labelledby="grading-heading">
             <h2 id="grading-heading">How you’ll be assessed</h2>
             <ul className={styles.planList}>
@@ -34,5 +44,5 @@ export default function CoursePlan() {
             </ul>
             <p>Assignments and project checkpoints earn 20% for completion, 20% for submitting on time, and 60% for work quality. Quality covers correctness, reasoning, testing, and documentation. Late work can still earn completion and quality marks until that submission is graded. Timeliness uses the timestamp of the last submitted version.</p>
         </section>
-    </>;
+    );
 }

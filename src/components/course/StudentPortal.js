@@ -127,7 +127,7 @@ function Enrollment({ user, data, update, refresh }) {
             if (details.confirmed) { await refresh(); return; }
             const razorpay = new window.Razorpay({
                 key: details.keyId, order_id: details.orderId, amount: details.amount, currency: details.currency,
-                name: "DEV Infinity", description: COURSE_TITLE,
+                name: "Dev Software", description: COURSE_TITLE,
                 prefill: details.prefill,
                 theme: { color: "#ae1029" },
                 handler: (checkout) => {
@@ -149,7 +149,7 @@ function Enrollment({ user, data, update, refresh }) {
     return <section className={`${styles.panel} ${styles.narrow}`}>
         <h2>{COURSE_TITLE}</h2>
         <Notice error={error} message={message} />
-        {unavailable && <p className={styles.banner}>This enrollment is unavailable. <Link href="/dev/contact">Contact DEV Infinity</Link> for help.</p>}
+        {unavailable && <p className={styles.banner}>This enrollment is unavailable. <Link href="/dev/contact">Contact Dev Software</Link> for help.</p>}
         {enrollment?.suspended && enrollment.suspensionRefund && <p>
             Suspension refund {inr(enrollment.suspensionRefund.amount)} · {enrollment.suspensionRefund.processedAt ? "Processed" : "Pending"}
         </p>}
@@ -219,9 +219,9 @@ function PrintBooking({ user, enrollment, settings, refresh }) {
     }
     return <section className={styles.panel}>
         <h2>Printed study materials</h2>
-        {enrollment.printBooking && <p>Your booking request is saved. DEV Infinity will follow up with pricing and delivery details.</p>}
+        {enrollment.printBooking && <p>Your booking request is saved. Dev Software will follow up with pricing and delivery details.</p>}
         {!settings.printBookingOpen ? <p>{PRINT_BOOKING_NOTE}</p> : <form className={styles.fields} onSubmit={book}>
-            {!enrollment.printBooking && <p>Request an optional printed copy. DEV Infinity will confirm pricing and delivery before collecting payment.</p>}
+            {!enrollment.printBooking && <p>Request an optional printed copy. Dev Software will confirm pricing and delivery before collecting payment.</p>}
             <label>Delivery address<textarea name="address" required minLength={10} maxLength={600} defaultValue={enrollment.printBooking?.address || ""} /></label>
             <div><button type="submit" className={styles.secondary} disabled={busy}>{enrollment.printBooking ? "Update booking address" : "Book printed copies"}</button></div>
         </form>}

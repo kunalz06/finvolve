@@ -8,7 +8,7 @@ import Card from "@/components/ui/Card";
 const copyByStatus = {
   success: {
     title: "You are unsubscribed",
-    copy: "You will no longer receive DEV♾️ newsletter emails. You can subscribe again anytime from the footer.",
+    copy: "You will no longer receive Dev Software newsletter emails. You can subscribe again anytime from the footer.",
   },
   invalid: {
     title: "This unsubscribe link is invalid",
@@ -35,7 +35,7 @@ function NewsletterUnsubscribeContent() {
           <h1 className="text-3xl font-bold text-slate-950 md:text-5xl">{copy.title}</h1>
           <p className="mx-auto mt-4 max-w-lg text-slate-600">{copy.copy}</p>
           <Button href="/dev" variant="primary" className="mt-8">
-            Back to DEV♾️
+            Back to Dev Software
           </Button>
         </Card>
       </div>

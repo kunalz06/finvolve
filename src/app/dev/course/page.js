@@ -1,7 +1,7 @@
 import CourseLanding from "@/components/course/CourseLanding";
 
 export const metadata = {
-    title: "Professional Technology Training Program | DEV Infinity",
+    title: "Professional Technology Training Program | Dev Software",
     description: "Learn Machine Learning, Cybersecurity, and Software Stack through live classes, recordings, assignments, and practical projects.",
 };
 

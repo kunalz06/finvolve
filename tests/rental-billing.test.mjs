@@ -115,12 +115,12 @@ test("support email is consistent across application sources", () => {
 
 test("all email templates use the shared current logo asset", () => {
   const newsletter = read("src/lib/server/newsletter.js");
-  const logo = read("public/dev-infinity-email-logo.svg");
+  const template = read("src/lib/server/email-template.js");
+  const logo = read("public/dev-software-mark.svg");
 
-  assert.match(newsletter, /dev-infinity-email-logo\.svg/);
-  assert.match(newsletter, /renderEmailBrandLogo/);
-  assert.match(newsletter, /ensureEmailBrandLogo/);
+  assert.match(template, /dev-software-email-logo\.png/);
   assert.match(newsletter, /html:\s*ensureEmailBrandLogo\(html\)/);
-  assert.match(logo, /DEV Infinity/);
-  assert.match(logo, /M22\.3 17\.1/);
+  assert.match(logo, /Dev Software/);
+  assert.match(read("src/lib/server/rental-emails.js"), /import \{ renderEmail \}/);
+  assert.match(read("src/lib/server/subscription-emails.js"), /import \{ renderEmail \}/);
 });

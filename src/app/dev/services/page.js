@@ -7,8 +7,8 @@ import Button from "@/components/ui/Button";
 import styles from "./page.module.css";
 
 export const metadata = {
-  title: "Machine Learning, Automation & LLM Development | DEV Infinity",
-  description: "Build custom machine learning models, workflow automation, and large language model applications with DEV Infinity.",
+  title: "Machine Learning, Automation & LLM Development | Dev Software",
+  description: "Build custom machine learning models, workflow automation, and large language model applications with Dev Software.",
 };
 
 const primaryServices = [
@@ -65,7 +65,7 @@ export default function ServicesPage() {
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="services-title">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>DEV Infinity Services</p>
+          <p className={styles.eyebrow}>Dev Software Services</p>
           <h1 id="services-title">Machine learning, automation and <span className="brand-gradient-text">custom LLMs</span></h1>
           <p className={styles.lead}>
             Predict outcomes from your data, automate repetitive work, and build language models and assistants for the way your team works.

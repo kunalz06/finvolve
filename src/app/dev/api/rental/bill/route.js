@@ -117,7 +117,7 @@ async function createRentalPortalPayment({
         status: "pending",
         clientName: rental.name,
         clientEmail: rental.email,
-        notes: `DEV Infinity Cloud rental usage bill · ${hoursUsed} compute hours`,
+        notes: `Dev Software Cloud rental usage bill · ${hoursUsed} compute hours`,
         tokenHash,
         tokenExpiresAt: Timestamp.fromDate(expiresAt),
         createdAt: FieldValue.serverTimestamp(),
@@ -153,14 +153,14 @@ async function createRentalSmsLink({
         currency: "INR",
         accept_partial: false,
         reference_id: paymentRequestId,
-        description: `DEV Infinity Cloud — Rental ${rentalId} · ${hoursUsed} compute hours · INR ${billAmount} due`,
+        description: `Dev Software Cloud — Rental ${rentalId} · ${hoursUsed} compute hours · INR ${billAmount} due`,
         customer: {
             name: rental.name,
             email: rental.email,
             contact: rental.phone,
         },
         // Keep the requested Razorpay SMS channel, but do not email the
-        // Razorpay short URL. Email uses the DEV Infinity payment portal.
+        // Razorpay short URL. Email uses the Dev Software payment portal.
         notify: { sms: true, email: false },
         reminder_enable: true,
         expire_by: Math.floor(expiresAt.getTime() / 1000),
@@ -178,7 +178,7 @@ async function createRentalSmsLink({
 /**
  * POST
  * - action=generate: calculate a prorated rental bill, create the same
- *   tokenized DEV Infinity payment portal link used for project payments,
+ *   tokenized Dev Software payment portal link used for project payments,
  *   keep Razorpay SMS as a secondary notification channel, and email the
  *   detailed bill using the portal URL.
  * - action=resend_email: resend only the detailed bill email using the

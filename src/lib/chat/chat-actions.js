@@ -1,5 +1,5 @@
 /**
- * Structured action detection for the DEV Infinity assistant.
+ * Structured action detection for the Dev Software assistant.
  * Read-only navigation may run immediately. Record-creating actions are always
  * returned as pending confirmations and executed by the server action route.
  */
@@ -66,7 +66,7 @@ const NAV_TARGETS = [
 
 const NAV_VERBS = /\b(open|go to|take me to|navigate to|show me|visit|bring me to|view|jump to|scroll to)\b/i;
 const SEND_VERBS = /\b(send|submit|share|forward|deliver|file|create|message|email)\b/i;
-const TEAM_TERMS = /\b(team|support|sales|dev infinity|developer|developers)\b/i;
+const TEAM_TERMS = /\b(team|support|sales|dev software|dev infinity|developer|developers)\b/i;
 const PROJECT_TERMS = /\b(project request|project brief|project details|proposal|quote request|project inquiry)\b/i;
 
 function includesTerm(text, term) {
@@ -203,7 +203,7 @@ export function buildContactAction(memory = {}) {
   return {
     type: "contact_message",
     title: "Send this message",
-    description: "DEV Infinity will receive this as a contact message. Review the details before sending.",
+    description: "Dev Software will receive this as a contact message. Review the details before sending.",
     confirmLabel: "Send message",
     requiresConfirmation: true,
     ready: true,
@@ -241,7 +241,7 @@ export function buildProjectAction(memory = {}) {
   return {
     type: "project_request",
     title: "Submit this project brief",
-    description: "This creates a project request for the DEV Infinity team. Review the brief before submitting.",
+    description: "This creates a project request for the Dev Software team. Review the brief before submitting.",
     confirmLabel: "Submit request",
     requiresConfirmation: true,
     ready: true,

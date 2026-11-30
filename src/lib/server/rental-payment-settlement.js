@@ -63,7 +63,7 @@ export async function settleRentalBillPayment({
         }
     });
 
-    // If the DEV Infinity portal was paid first, cancel the SMS-only native
+    // If the Dev Software portal was paid first, cancel the SMS-only native
     // Razorpay link so the customer cannot accidentally pay the same bill twice.
     if (
         provider !== "razorpay_payment_link" &&

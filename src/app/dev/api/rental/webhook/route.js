@@ -29,7 +29,7 @@ export async function GET() {
 
 /**
  * Signed Razorpay webhook for the SMS-only rental Payment Link.
- * The DEV Infinity portal and this SMS link both settle the same
+ * The Dev Software portal and this SMS link both settle the same
  * payment_requests record, so either channel is idempotent.
  */
 export async function POST(request) {

@@ -47,7 +47,7 @@ function PaymentPortalContent() {
     let cancelled = false;
     const loadSession = async () => {
       if (!token) {
-        setError("Missing payment token. Please use the payment link sent by DEV♾️.");
+        setError("Missing payment token. Please use the payment link sent by Dev Software.");
         setLoading(false);
         return;
       }
@@ -111,7 +111,7 @@ function PaymentPortalContent() {
         key: order.checkoutKey,
         amount: order.amount,
         currency: order.currency,
-        name: isRentalBill ? "DEV Infinity Cloud" : "DEV Infinity Services",
+        name: isRentalBill ? "Dev Software Cloud" : "Dev Software Services",
         description: isRentalBill
           ? `Rental usage bill${session.rentalId ? ` · ${session.rentalId}` : ""}`
           : "Client payment",

@@ -58,7 +58,7 @@ export default function Navbar() {
       <nav aria-label="Primary navigation" className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 md:pt-4">
         <div className={`container mx-auto transition-all duration-200 ${scrolled ? "max-w-6xl" : ""}`}>
           <div className="glass-surface-strong flex min-h-16 items-center justify-between rounded-2xl px-3 py-2.5 sm:px-4 md:px-5">
-            <Link href="/dev" className="group flex min-w-0 items-center gap-3" aria-label="DEV Infinity home">
+            <Link href="/dev" className="group flex min-w-0 items-center gap-3" aria-label="Dev Software home">
               <BrandMark withWordmark className="min-w-0" />
 
             </Link>

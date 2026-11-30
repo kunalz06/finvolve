@@ -1,5 +1,5 @@
 /**
- * DEV∞ Chatbot — Utilities v2
+ * Dev Software Chatbot — Utilities v2
  * Session management, Firebase persistence, markdown-lite rendering, feedback
  */
 
@@ -98,7 +98,7 @@ export async function saveContactMessage({ name, email, message }) {
     await addDoc(coll, {
       name,
       email,
-      subject: "Message via DEV∞ Chatbot",
+      subject: "Message via Dev Software Chatbot",
       message,
       status: "unread",
       source: "chatbot",

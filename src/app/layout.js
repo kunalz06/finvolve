@@ -4,9 +4,10 @@ const isNetlifyBuild =
     process.env.NETLIFY === "true" || process.env.NETLIFY_STATIC_EXPORT === "true";
 
 export const metadata = {
-    title: "DEV Infinity",
+    title: "Dev Software",
+    icons: { icon: "/dev-software-mark.svg" },
     description: isNetlifyBuild
-        ? "DEV Infinity frontend served from Netlify with APIs hosted on Vercel."
+        ? "Dev Software frontend served from Netlify with APIs hosted on Vercel."
         : "Business Solutions",
 };
 

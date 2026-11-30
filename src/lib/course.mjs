@@ -17,7 +17,7 @@ export const INTERNSHIP_DURATION = "Four months, online";
 export const INTERNSHIP_SELECTION = "After the course ends, selected students who successfully complete the course and score above 80% overall will be offered an internship.";
 export const INTERNSHIP_STIPEND = "Months 1 and 2 are unpaid training. Month 3 pays ₹8,000 and month 4 pays ₹12,000. Active participation may earn a bonus of up to ₹1,500.";
 export const INTERNSHIP_WORK = "Hands-on work includes large language models (LLMs), cloud infrastructure, and enterprise software. Timings will be discussed with selected students.";
-export const SUSPENSION_POLICY = "DEV Infinity may suspend course access if it finds a discrepancy in the information provided at enrollment.";
+export const SUSPENSION_POLICY = "Dev Software may suspend course access if it finds a discrepancy in the information provided at enrollment.";
 export const SUSPENSION_REFUND = "A student suspended for a discrepancy in their enrollment details will receive 50% of the course enrollment fee. The separately priced printed materials are excluded from this calculation.";
 export const IDENTITY_POLICY = "Upload one government-issued or college-issued identification document that shows your photo. The file is used to verify your enrollment details and is accessible to authorized course administrators.";
 export const PRINT_BOOKING_NOTE = "Digital study materials are included. Booking for optional printed copies opens on 5 December 2026.";
@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS = {
     internshipStipend: INTERNSHIP_STIPEND,
     internshipOnboarding: "",
     internshipTerms: "",
-    completionCriteria: "DEV Infinity confirms successful course completion.",
+    completionCriteria: "Dev Software confirms successful course completion.",
 };
 
 export function courseTerms(settings) {

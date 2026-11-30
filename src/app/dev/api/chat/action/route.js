@@ -75,7 +75,7 @@ export async function POST(request) {
       const ref = await db.collection("contact_messages").add({
         name,
         email,
-        subject: "Message via DEV Infinity Assistant",
+        subject: "Message via Dev Software Assistant",
         message,
         status: "unread",
         source: "chatbot_action",
@@ -86,7 +86,7 @@ export async function POST(request) {
         success: true,
         action: "contact_message",
         recordId: ref.id,
-        message: "Your message was sent to the DEV Infinity team.",
+        message: "Your message was sent to the Dev Software team.",
       });
     }
 
@@ -113,7 +113,7 @@ export async function POST(request) {
     try {
       await sendNewsletterMail({
         to: requestData.email,
-        subject: "We received your DEV Infinity project request",
+        subject: "We received your Dev Software project request",
         text: `Hi ${requestData.name},\n\nWe received your project request and will review it carefully.\n\nProject type: ${requestData.projectType}\nTimespan: ${requestData.timeline} weeks\n\n${requestData.description}`,
         html: renderProjectRequestAcknowledgementHtml(requestData),
       });

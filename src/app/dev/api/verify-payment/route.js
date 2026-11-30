@@ -193,7 +193,7 @@ export async function POST(request) {
             try {
                 await sendNewsletterMail({
                     to: data.quickStartData.email,
-                    subject: "We received your DEV Infinity quick-start request",
+                    subject: "We received your Dev Software quick-start request",
                     text: `Hi ${data.quickStartData.name},\n\nPayment is confirmed and we received your quick-start project request.\n\nProject type: ${data.quickStartData.projectType}\n\n${data.quickStartData.description}`,
                     html: renderProjectRequestAcknowledgementHtml({
                         ...data.quickStartData,
