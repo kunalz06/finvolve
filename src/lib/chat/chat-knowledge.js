@@ -1,5 +1,5 @@
 /**
- * DEV∞ Chatbot — Knowledge Base v2
+ * Dev Software Chatbot — Knowledge Base v2
  * Supports: text variance (texts[]), link cards, rich responses.
  * Each entry: { texts (array, picked randomly), quickReplies, cards?, links? }
  */
@@ -68,7 +68,7 @@ export const KNOWLEDGE = {
 
   service_ai: {
     texts: [
-      "Our AI solutions team builds intelligent systems:\n\n• **Machine Learning Models** — custom trained for your data\n• **NLP** — text analysis, chatbots, sentiment analysis\n• **Computer Vision** — image recognition, object detection\n• **Predictive Analytics** — forecasting, recommendations\n• **AI Assistants** — custom chatbots and automation\n\nWe also offer AI model access through our DEV∞ Cloud platform (OpenAI, Gemini, Claude and open-weight models).",
+      "Our AI solutions team builds intelligent systems:\n\n• **Machine Learning Models** — custom trained for your data\n• **NLP** — text analysis, chatbots, sentiment analysis\n• **Computer Vision** — image recognition, object detection\n• **Predictive Analytics** — forecasting, recommendations\n• **AI Assistants** — custom chatbots and automation\n\nWe also offer AI model access through our Dev Software Cloud platform (OpenAI, Gemini, Claude and open-weight models).",
     ],
     quickReplies: ["Cloud AI Access", "Start a Project", "Our Services"],
   },
@@ -126,7 +126,7 @@ export const KNOWLEDGE = {
 
   team: {
     texts: [
-      "DEV Infinity is a lean, focused engineering team. We don't believe in bloated agencies.\n\n• **Core Engineers** — full-stack developers who own projects end-to-end\n• **Design Lead** — ensures every pixel has purpose\n• **Project Coordinator** — keeps things on track and you informed\n• **On-demand Specialists** — DevOps, AI/ML, security brought in when needed\n\nYou work directly with the people building your product — no account manager middlemen.",
+      "Dev Software is a lean, focused engineering team. We don't believe in bloated agencies.\n\n• **Core Engineers** — full-stack developers who own projects end-to-end\n• **Design Lead** — ensures every pixel has purpose\n• **Project Coordinator** — keeps things on track and you informed\n• **On-demand Specialists** — DevOps, AI/ML, security brought in when needed\n\nYou work directly with the people building your product — no account manager middlemen.",
     ],
     quickReplies: ["Our Portfolio", "Start a Project", "Contact Us"],
   },
@@ -151,7 +151,7 @@ export const KNOWLEDGE = {
 
   testimonials: {
     texts: [
-      `Here's what our clients say about working with us:\n\n• *"They delivered our fintech dashboard in record time. The real-time features are flawless."* — FinTech Startup\n\n• *"The mobile app exceeded our expectations. Smooth performance on both iOS and Android."* — HealthVote Team\n\n• *"DEV Infinity built our entire SaaS platform from scratch. It scales beautifully."* — Nexus CRM\n\n• *"Quick turnaround, clean code, and they actually listen to feedback."* — EduLearn\n\n**98% client satisfaction** across 50+ projects.`,
+      `Here's what our clients say about working with us:\n\n• *"They delivered our fintech dashboard in record time. The real-time features are flawless."* — FinTech Startup\n\n• *"The mobile app exceeded our expectations. Smooth performance on both iOS and Android."* — HealthVote Team\n\n• *"Dev Software built our entire SaaS platform from scratch. It scales beautifully."* — Nexus CRM\n\n• *"Quick turnaround, clean code, and they actually listen to feedback."* — EduLearn\n\n**98% client satisfaction** across 50+ projects.`,
     ],
     quickReplies: ["Our Portfolio", "Start a Project", "Contact Us"],
   },
@@ -165,14 +165,14 @@ export const KNOWLEDGE = {
 
   competitors: {
     texts: [
-      "What makes DEV Infinity different from typical agencies:\n\n• **No middlemen** — you talk directly to the engineers building your product\n• **Fixed pricing** — detailed quotes upfront, no hourly billing surprises\n• **Real technology** — we build production-grade systems, not WordPress templates\n• **Speed** — most projects start within 24-48 hours\n• **Own your code** — full source code ownership transferred to you\n• **Post-launch support** — we don't disappear after delivery\n\nWe're software builders, not slide-makers.",
+      "What makes Dev Software different from typical agencies:\n\n• **No middlemen** — you talk directly to the engineers building your product\n• **Fixed pricing** — detailed quotes upfront, no hourly billing surprises\n• **Real technology** — we build production-grade systems, not WordPress templates\n• **Speed** — most projects start within 24-48 hours\n• **Own your code** — full source code ownership transferred to you\n• **Post-launch support** — we don't disappear after delivery\n\nWe're software builders, not slide-makers.",
     ],
     quickReplies: ["Our Services", "Our Portfolio", "Start a Project"],
   },
 
   location_office: {
     texts: [
-      "DEV Infinity operates as a distributed team, which keeps our costs low and our talent global.\n\n• **Reach us anytime** via email\n• **Email:** devsoftwarestudios@gmail.com\n• **Response time:** within 24 hours\n\nWe serve clients across India and internationally.",
+      "Dev Software operates as a distributed team, which keeps our costs low and our talent global.\n\n• **Reach us anytime** via email\n• **Email:** devsoftwarestudios@gmail.com\n• **Response time:** within 24 hours\n\nWe serve clients across India and internationally.",
     ],
     quickReplies: ["Contact Us", "Start a Project", "Our Services"],
   },
@@ -245,7 +245,7 @@ export const KNOWLEDGE = {
 
   cloud_rental: {
     texts: [
-      "**Cloud Rent** — Pay only for what you use\n\n• **₹1 upfront** (non-refundable) to activate\n• **₹10 per actual compute hour**\n• ₹200/20 hours is reference pricing only — usage is not rounded up to 20 hours\n• 5 hours costs ₹50 and 12.5 hours costs ₹125\n• Choose duration: 1, 3, 7, 15, or 30 days\n• A DEV Infinity payment portal link is emailed after the rental ends; Razorpay SMS remains available as a secondary payment option\n• **One active rental per email** at a time\n\nPerfect for short-term projects, testing, or burst compute needs.",
+      "**Cloud Rent** — Pay only for what you use\n\n• **₹1 upfront** (non-refundable) to activate\n• **₹10 per actual compute hour**\n• ₹200/20 hours is reference pricing only — usage is not rounded up to 20 hours\n• 5 hours costs ₹50 and 12.5 hours costs ₹125\n• Choose duration: 1, 3, 7, 15, or 30 days\n• A Dev Software payment portal link is emailed after the rental ends; Razorpay SMS remains available as a secondary payment option\n• **One active rental per email** at a time\n\nPerfect for short-term projects, testing, or burst compute needs.",
     ],
     quickReplies: ["Rent Now", "Cloud Subscriptions", "Contact Us"],
     cards: [
@@ -525,7 +525,7 @@ export const KNOWLEDGE = {
   internship: {
     texts: [
       "Eligible recurring plan changes are scheduled for your next renewal. For an annual plan, choose a new term at checkout after your current plan ends.",
-      "Interested in joining DEV Infinity? Here is what you should know:\n\n• We are a small, focused team that works on real products\n• You will get hands-on experience with modern tech stacks\n• Remote-friendly with flexible hours\n• Send your resume and portfolio to devsoftwarestudios@gmail.com\n\nWe value skills and curiosity over degrees.",
+      "Interested in joining Dev Software? Here is what you should know:\n\n• We are a small, focused team that works on real products\n• You will get hands-on experience with modern tech stacks\n• Remote-friendly with flexible hours\n• Send your resume and portfolio to devsoftwarestudios@gmail.com\n\nWe value skills and curiosity over degrees.",
     ],
     quickReplies: ["Contact Us", "Start a Project", "About Us"],
   },
@@ -733,7 +733,7 @@ export const FALLBACK_RESPONSES = [
     quickReplies: ["Compare Cloud plans", "Cloud Rent", "Message the team"],
   },
   {
-    texts: ["For account-specific or unusual requests, I can take you to the Cloud dashboard or send a message to the DEV Infinity team."],
+    texts: ["For account-specific or unusual requests, I can take you to the Cloud dashboard or send a message to the Dev Software team."],
     quickReplies: ["Manage my subscription", "Message the team"],
   },
 ];

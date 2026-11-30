@@ -611,7 +611,7 @@ export default function AdminPage() {
                     <div className="mt-8 space-y-6">
                         <div className="glass-surface-strong page-section rounded-2xl px-6 py-8 md:px-8">
                             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Cloud Subscriptions</p>
-                            <h2 className="mt-3 text-2xl font-bold text-slate-950">All DEV Infinity Cloud subscriptions</h2>
+                            <h2 className="mt-3 text-2xl font-bold text-slate-950">All Dev Software Cloud subscriptions</h2>
                             <p className="mt-2 text-sm text-slate-600">View, cancel, pause, resume, or change the plan for any subscription.</p>
                         </div>
                         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -818,7 +818,7 @@ export default function AdminPage() {
                                                             setBillingRentalId(null);
                                                             setBillHoursInput("");
                                                             if (json.emailSent === false) {
-                                                                setError("Bill generated successfully. The secure DEV Infinity payment portal link is saved and Razorpay SMS is handled separately, but the detailed bill email failed. Use Resend Bill Email below.");
+                                                                setError("Bill generated successfully. The secure Dev Software payment portal link is saved and Razorpay SMS is handled separately, but the detailed bill email failed. Use Resend Bill Email below.");
                                                             }
                                                             // onSnapshot will auto-refresh
                                                         } catch (e) { setError(e.message); }
@@ -837,7 +837,7 @@ export default function AdminPage() {
                                         <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50/75 p-3 text-xs text-amber-800">
                                             {r.billPaymentLink && (
                                                 <div>
-                                                    DEV Infinity payment portal link emailed to <strong>{r.email}</strong>. Razorpay SMS: <strong>{r.billSmsNotificationStatus === "requested" ? "Requested" : r.billSmsNotificationStatus === "failed" ? "Failed" : r.billSmsNotificationStatus === "cancelled_after_portal_payment" ? "Cancelled after portal payment" : "Not requested"}</strong>.
+                                                    Dev Software payment portal link emailed to <strong>{r.email}</strong>. Razorpay SMS: <strong>{r.billSmsNotificationStatus === "requested" ? "Requested" : r.billSmsNotificationStatus === "failed" ? "Failed" : r.billSmsNotificationStatus === "cancelled_after_portal_payment" ? "Cancelled after portal payment" : "Not requested"}</strong>.
                                                 </div>
                                             )}
                                             <div>
@@ -904,7 +904,7 @@ export default function AdminPage() {
                 {activeTab === "chats" && (
                     <div className="mt-8 space-y-4">
                         {chatSessions.length === 0 && (
-                            <EmptyState title="No chat sessions yet" copy="Conversations from the DEV∞ chatbot will appear here in real-time." />
+                            <EmptyState title="No chat sessions yet" copy="Conversations from the Dev Software chatbot will appear here in real-time." />
                         )}
                         {chatSessions.map((session) => {
                             const msgs = session.messages || [];

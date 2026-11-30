@@ -100,8 +100,8 @@ export async function POST(request) {
         try {
             await sendNewsletterMail({
                 to: payload.clientEmail,
-                subject: "Your DEV Infinity payment link",
-                text: `Hi ${payload.clientName},\n\nYour secure DEV Infinity payment link is ready.\n\nAmount: INR ${payload.amount.toLocaleString("en-IN")}\nExpires: ${expiresAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}\n\nOpen the link: ${paymentUrl}`,
+                subject: "Your Dev Software payment link",
+                text: `Hi ${payload.clientName},\n\nYour secure Dev Software payment link is ready.\n\nAmount: INR ${payload.amount.toLocaleString("en-IN")}\nExpires: ${expiresAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}\n\nOpen the link: ${paymentUrl}`,
                 html: renderPaymentLinkHtml({
                     clientName: payload.clientName,
                     amount: payload.amount,

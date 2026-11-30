@@ -193,7 +193,7 @@ export default function CloudPage() {
       key: rentalResult.checkoutKey,
       amount: rentalResult.upfrontFee * 100,
       currency: rentalResult.currency,
-      name: "DEV Infinity",
+      name: "Dev Software",
       description: "Cloud Rental — " + rentalResult.days + " Days",
       order_id: rentalResult.orderId,
       handler: async function (response) {
@@ -237,7 +237,7 @@ export default function CloudPage() {
       <div className="container space-y-8 sm:space-y-10 md:space-y-12 lg:space-y-16">
         <section className="gradient-section glass-surface-strong grid items-center gap-8 rounded-[28px] px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[1.35fr_1fr] lg:gap-12 lg:px-12" aria-labelledby="cloud-title">
           <div className="space-y-5">
-            <p className="font-code-brand text-sm font-bold uppercase tracking-widest text-primary">DEV Infinity Cloud</p>
+            <p className="font-code-brand text-sm font-bold uppercase tracking-widest text-primary">Dev Software Cloud</p>
             <h1 id="cloud-title" className="text-4xl font-black leading-[1.04] tracking-[-0.045em] text-[var(--heading)] sm:text-5xl lg:text-6xl">
               Cloud compute and <span className="brand-gradient-text">AI model APIs</span>
             </h1>
@@ -624,7 +624,7 @@ export default function CloudPage() {
                 {/* Info Box */}
                 <div className="rounded-xl border-2 border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3">
                   <p className="text-xs text-[var(--foreground)] font-medium leading-relaxed">
-                    A confirmation email has been sent. After your rental period ends, your recorded compute time is billed at ₹10/hour. The ₹200/20-hour figure is a reference rate only; usage is never rounded up to a 20-hour block. Your email will contain a secure DEV Infinity payment portal link, and Razorpay SMS remains available as a secondary payment option.
+                    A confirmation email has been sent. After your rental period ends, your recorded compute time is billed at ₹10/hour. The ₹200/20-hour figure is a reference rate only; usage is never rounded up to a 20-hour block. Your email will contain a secure Dev Software payment portal link, and Razorpay SMS remains available as a secondary payment option.
                   </p>
                 </div>
 

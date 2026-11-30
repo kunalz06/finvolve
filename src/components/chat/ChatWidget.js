@@ -70,12 +70,12 @@ export default function ChatWidget() {
           className={`chat-launcher ${isMinimized ? "chat-launcher-muted" : ""} ${fabVisible ? "chat-launcher-visible" : ""}`}
           onClick={handleOpen}
           type="button"
-          aria-label={isMinimized ? "Continue chat with DEV Infinity assistant" : "Open DEV Infinity assistant"}
+          aria-label={isMinimized ? "Continue chat with Dev Software assistant" : "Open Dev Software assistant"}
           variant="secondary"
           size="default"
         >
           <MessageCircle size={18} />
-          <span className="chat-launcher-label">{isMinimized ? "Continue request" : "DEV∞ Actions"}</span>
+          <span className="chat-launcher-label">{isMinimized ? "Continue request" : "Dev Software Actions"}</span>
           {isMinimized && <span className="chat-launcher-dot" aria-hidden="true" />}
         </Button>
       )}

@@ -14,7 +14,7 @@ function printableDocument(title, description, rows, testMode) {
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
     return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)} | DEV Infinity</title>
+<title>${escape(title)} | Dev Software</title>
 <style>
 @page { margin: 18mm; }
 body { color: #16203a; background: #fff; font: 16px/1.55 system-ui, sans-serif; margin: 0; }
@@ -23,7 +23,7 @@ strong { color: #ae1029; } h1 { font-size: 2rem; margin: .5rem 0 1rem; } p { ove
 dl { margin-top: 1.75rem; } dt { font-weight: 700; } dd { margin: 0 0 .7rem; overflow-wrap: anywhere; }
 @media print { main { margin: 0; break-inside: avoid; } }
 </style>
-<main><strong>DEV Infinity</strong><h1>${escape(title)}</h1>
+<main><strong>Dev Software</strong><h1>${escape(title)}</h1>
 ${testMode ? "<p>Razorpay Test Mode</p>" : ""}
 <p>${escape(description)}</p><dl>${rows.filter(([, value]) => Boolean(value)).map(([label, value]) =>
         `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join("")}</dl></main></html>`;
@@ -70,7 +70,7 @@ export function CourseDocuments({ enrollment, showCertificate = false, testMode 
         {hasReceipt && <>
             <h2>Payment receipt</h2>
             <p>{inr(enrollment.amount)} · {formatDate(enrollment.confirmedAt)}</p>
-            <DocumentActions title="Payment receipt" fileName="dev-infinity-course-receipt.html" testMode={testMode}
+            <DocumentActions title="Payment receipt" fileName="dev-software-course-receipt.html" testMode={testMode}
                 description={COURSE_TITLE} rows={[
                     ["Student", enrollment.name],
                     ["Email", enrollment.email],
@@ -85,10 +85,10 @@ export function CourseDocuments({ enrollment, showCertificate = false, testMode 
         </>}
         {showCertificate && <>
             <h2>Certificate of completion</h2>
-            {enrollment.courseCompleted ? <DocumentActions title="Certificate of completion" fileName="dev-infinity-course-certificate.html" testMode={testMode}
-                description={`DEV Infinity certifies that ${enrollment.name} successfully completed the ${COURSE_TITLE}.`}
+            {enrollment.courseCompleted ? <DocumentActions title="Certificate of completion" fileName="dev-software-course-certificate.html" testMode={testMode}
+                description={`Dev Software certifies that ${enrollment.name} successfully completed the ${COURSE_TITLE}.`}
                 rows={[["Student", enrollment.name], ["Course", COURSE_TITLE], ["Completion confirmed", formatDate(enrollment.courseCompletedAt)]]} />
-                : <p>Your certificate will be available after DEV Infinity confirms successful course completion.</p>}
+                : <p>Your certificate will be available after Dev Software confirms successful course completion.</p>}
         </>}
     </section>;
 }

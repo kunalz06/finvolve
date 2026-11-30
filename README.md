@@ -1,6 +1,6 @@
-# DEV♾️
+# Dev Software
 
-DEV♾️ is a Next.js App Router project with:
+Dev Software is a Next.js App Router project with:
 - Marketing and lead-capture flows under `/dev`
 - Tokenized client payment flow under `/dev/payments`
 - Admin dashboard under `/dev/admin`
@@ -37,7 +37,6 @@ Copy `.env.example` to `.env.local` and fill values:
   - `NEWSLETTER_SMTP_USER`
   - `NEWSLETTER_SMTP_PASS`
   - `NEWSLETTER_FROM_EMAIL`
-  - `NEWSLETTER_FROM_NAME`
   - `NEWSLETTER_REPLY_TO`
 
 For Gmail, enable 2-step verification and use a Gmail App Password for `NEWSLETTER_SMTP_PASS`. Do not use your normal Gmail password.

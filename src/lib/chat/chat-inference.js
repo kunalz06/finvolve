@@ -1,5 +1,5 @@
 /**
- * DEV∞ Chatbot — ML Inference Engine
+ * Dev Software Chatbot — ML Inference Engine
  * Pure JS forward-pass through the trained neural network.
  * Supports int8-quantized weights (dequantized on load).
  * No TensorFlow.js dependency — just matrix math.

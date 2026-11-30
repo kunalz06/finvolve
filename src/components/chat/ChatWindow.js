@@ -383,12 +383,12 @@ export default function ChatWindow({ onClose, onMinimize }) {
   const isInFlow = engine?.isInFlow;
 
   return (
-    <section className="chat-window" aria-label="DEV Infinity assistant">
+    <section className="chat-window" aria-label="Dev Software assistant">
       <header className="chat-header">
         <div className="chat-header-left">
           <BrandMark size="small" />
           <div>
-            <div className="chat-header-name">DEV∞ Assistant</div>
+            <div className="chat-header-name">Dev Software Assistant</div>
             <div className="chat-header-status">
               <span className="chat-status-dot" aria-hidden="true" />
               {initialized ? "Navigate · submit · Cloud account help" : "Loading actions…"}
@@ -495,7 +495,7 @@ export default function ChatWindow({ onClose, onMinimize }) {
             autoComplete="off"
             rows={1}
             maxLength={MAX_MESSAGE_LENGTH}
-            aria-label="Message DEV Infinity assistant"
+            aria-label="Message Dev Software assistant"
           />
           <Button
             className="chat-send-btn"

@@ -174,3 +174,64 @@
 
 .planList { margin: 12px 0; padding-inline-start: 1.4rem; list-style: disc; }
 .planList li + li { margin-top: 4px; }
+
+.courseStack {
+    --stack-top: 82px;
+    width: min(100% - 32px, 1280px);
+    margin: 12px auto 36px;
+}
+.stackNav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    background: var(--course-panel);
+    border-bottom: 1px solid var(--course-line);
+}
+.stackNav a {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    color: var(--course-text);
+    font-size: .9rem;
+    font-weight: 700;
+}
+.stackNav a:hover, .stackNav a[aria-current="location"] { color: var(--course-brand); background: var(--course-soft); }
+.stackSlide { scroll-margin-top: var(--stack-top); }
+.stackSlide :is(.hero, .section, .bottom) { width: 100%; padding: clamp(20px, 3vw, 50px); }
+.stackSlide .hero { gap: clamp(18px, 3.5vw, 50px); }
+.stackSteps { display: none; }
+.courseStack[data-stacked] .stackStage {
+    position: sticky;
+    top: var(--stack-top);
+    z-index: 2;
+    height: calc(100dvh - var(--stack-top) - 16px);
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    border: 1px solid var(--course-line);
+    border-radius: 22px;
+    box-shadow: 0 16px 42px rgb(10 20 45 / .08);
+    background: var(--course-panel);
+}
+.courseStack[data-stacked] .stackNav { flex: 0 0 auto; flex-wrap: nowrap; overflow-x: auto; }
+.courseStack[data-stacked] .stackFrame { position: relative; flex: 1 1 0; min-height: 0; overflow: clip; }
+.courseStack[data-stacked] .stackSlide { position: absolute; inset: 0 0 auto; visibility: hidden; }
+.courseStack[data-stacked] .stackSlide[data-active] {
+    visibility: visible;
+    transform: translateY(var(--panel-offset, 0px));
+}
+.courseStack[data-stacked] .stackSteps { display: block; margin-top: calc(-100dvh + var(--stack-top) + 16px); padding-bottom: calc(100dvh - var(--stack-top) - 16px); }
+.stackSteps > div { scroll-margin-top: calc(var(--stack-top) - 117px); }
+@media (min-width: 640px) { .courseStack { --stack-top: 94px; } }
+@media (min-width: 768px) { .courseStack { --stack-top: 102px; width: min(100% - 64px, 1280px); } }
+@media (min-width: 1024px) { .courseStack { --stack-top: 114px; } }
+@media (max-width: 560px) {
+    .courseStack { width: calc(100% - 24px); }
+    .stackSlide :is(.hero,.section,.bottom) { padding-inline: 16px; }
+    .stackNav { scrollbar-width: thin; }
+}

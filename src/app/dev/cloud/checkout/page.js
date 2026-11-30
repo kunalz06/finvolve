@@ -89,7 +89,7 @@ function CheckoutContent() {
                 ...(data.orderId
                     ? { order_id: data.orderId, amount: data.firstChargeAmount, currency: data.currency }
                     : { subscription_id: data.subscriptionId }),
-                name: "DEV Infinity Cloud",
+                name: "Dev Software Cloud",
                 description: `${data.planName} · ${data.billingLabel}`,
                 prefill: {
                     name: formData.name,

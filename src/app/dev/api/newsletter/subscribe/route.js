@@ -100,8 +100,8 @@ export async function POST(request) {
         }
 
         const unsubscribeUrl = getUnsubscribeUrl({ request, token: unsubscribeToken });
-        const subject = "Welcome to the DEV♾️ newsletter";
-        const body = `Thanks for subscribing${name ? `, ${name}` : ""}.\n\nYou will now receive product, software, and DEV♾️ updates from us.`;
+        const subject = "Welcome to the Dev Software newsletter";
+        const body = `Thanks for subscribing${name ? `, ${name}` : ""}.\n\nYou will now receive product, software, and Dev Software updates from us.`;
 
         try {
             await sendNewsletterMail({

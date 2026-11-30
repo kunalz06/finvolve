@@ -61,7 +61,7 @@ export async function POST(request) {
         try {
             await sendNewsletterMail({
                 to: data.email,
-                subject: "We received your DEV Infinity project request",
+                subject: "We received your Dev Software project request",
                 text: `Hi ${data.name},\n\nWe received your project request and will review it carefully.\n\nProject type: ${data.projectType}\nTimespan: ${data.timeline} weeks\n\n${data.description}`,
                 html: renderProjectRequestAcknowledgementHtml(data),
             });

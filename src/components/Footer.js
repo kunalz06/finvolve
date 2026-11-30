@@ -123,7 +123,7 @@ export default function Footer() {
           </div>
 
           <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[var(--border-soft)] pt-6 text-center text-sm text-[var(--muted)] md:flex-row md:text-left">
-            <p>&copy; {currentYear} DEV Infinity Software Studio. All rights reserved.</p>
+            <p>&copy; {currentYear} Dev Software Software Studio. All rights reserved.</p>
             <div className="flex flex-wrap items-center justify-center gap-4 md:justify-end md:gap-6">
               <Link href="/dev/privacy-policy" className="transition-colors hover:text-primary">
                 Privacy Policy

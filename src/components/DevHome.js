@@ -35,7 +35,7 @@ export default function DevHome() {
         </div>
         <div className={styles.heroCopy}>
           <h1 id="home-title">AI engineering for <span>products and workflows</span></h1>
-          <p>DEV Infinity builds machine learning models, business automation, and custom large language models. We help teams evaluate a pilot, integrate it with their tools, and run it in production.</p>
+          <p>Dev Software builds machine learning models, business automation, and custom large language models. We help teams evaluate a pilot, integrate it with their tools, and run it in production.</p>
           <div className={styles.actions}>
             <Button href="/dev/request" size="large">Start a project <ArrowRight size={18} aria-hidden="true" /></Button>
             <Link className={styles.heroLink} href="/dev/services">Explore services <ArrowRight size={16} aria-hidden="true" /></Link>

@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import ChatWidget from "@/components/chat/ChatWidget";
 
 export const metadata = {
-  title: "DEV Infinity | Next Gen Engineering",
+  title: "Dev Software | Next Gen Engineering",
   description: "A modern engineering agency helping you ship high-quality products at lightning speed.",
 };
 

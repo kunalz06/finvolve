@@ -54,7 +54,7 @@ export default function QuickStartPage() {
         key: orderData.checkoutKey,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "DEV Infinity",
+        name: "Dev Software",
         description: "Quick Start Project Fee",
         order_id: orderData.id,
         handler: async (response) => {

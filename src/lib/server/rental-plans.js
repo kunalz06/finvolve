@@ -1,5 +1,5 @@
 /**
- * Rental (pay-as-you-go) configuration for DEV Infinity Cloud.
+ * Rental (pay-as-you-go) configuration for Dev Software Cloud.
  * Users rent compute for a selected duration, pay a small upfront fee,
  * and are billed proportionally for actual compute-hours after usage.
  */

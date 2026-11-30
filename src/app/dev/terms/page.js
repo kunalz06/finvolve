@@ -121,7 +121,7 @@ export default function Terms() {
             <div className="space-y-10 px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
               <TermsSection id="introduction" title="1. Introduction" icon={Scale}>
                 <p className="leading-7">
-                  Welcome to DEV Infinity. By accessing our website or using our services, you
+                  Welcome to Dev Software. By accessing our website or using our services, you
                   agree to these Terms and Conditions. These terms apply to visitors, users,
                   customers, and others who access or use the Service.
                 </p>
@@ -129,10 +129,10 @@ export default function Terms() {
 
               <TermsSection id="services" title="2. Services" icon={ShieldCheck}>
                 <p className="leading-7">
-                  DEV Infinity provides machine learning, workflow automation, custom language model development, and software engineering services. Software engineering includes web and mobile apps, SaaS platforms, and custom enterprise systems. Project scope, data access, deliverables, and applicable fees are agreed separately.
+                  Dev Software provides machine learning, workflow automation, custom language model development, and software engineering services. Software engineering includes web and mobile apps, SaaS platforms, and custom enterprise systems. Project scope, data access, deliverables, and applicable fees are agreed separately.
                 </p>
                 <p className="leading-7">
-                  DEV Infinity Cloud provides compute resources and AI model APIs. Cloud services
+                  Dev Software Cloud provides compute resources and AI model APIs. Cloud services
                   are available through subscription plans and pay-per-use rentals, subject to
                   availability, plan-specific limits, and the additional terms below.
                 </p>
@@ -241,7 +241,7 @@ export default function Terms() {
                     </li>
                     <li>
                       <strong className="text-[var(--heading)]">Payment link:</strong> When an
-                      amount is due, a detailed bill with a secure DEV Infinity payment portal link
+                      amount is due, a detailed bill with a secure Dev Software payment portal link
                       is sent to your registered email. The portal link normally expires after 72
                       hours. If an unpaid link is missing or has expired, a fresh link may be issued
                       for the same outstanding bill. A Razorpay SMS link may also be sent as a
@@ -282,7 +282,7 @@ export default function Terms() {
               <TermsSection id="intellectual-property" title="4. Intellectual Property" icon={FileText}>
                 <p className="leading-7">
                   Unless otherwise agreed in writing, intellectual property rights for custom
-                  software developed for a client are transferred upon full payment. DEV Infinity
+                  software developed for a client are transferred upon full payment. Dev Software
                   may showcase completed work in its portfolio unless a non-disclosure agreement or
                   other written restriction applies.
                 </p>
@@ -290,7 +290,7 @@ export default function Terms() {
 
               <TermsSection id="liability" title="5. Limitation of Liability" icon={ShieldCheck}>
                 <p className="leading-7">
-                  To the extent permitted by applicable law, DEV Infinity is not liable for
+                  To the extent permitted by applicable law, Dev Software is not liable for
                   indirect, incidental, special, consequential, or punitive damages, including
                   loss of profits, data, use, goodwill, or other intangible losses arising from
                   use of the services.

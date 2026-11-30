@@ -2,8 +2,8 @@
 
 import { AnimatedDiv } from "@/components/ui/Animated";
 import { ArrowRight, BrainCircuit, Cloud, ExternalLink, GraduationCap, Rocket, Sparkles, Target, Users, Workflow, Zap } from "lucide-react";
-import { FaFigma, FaNodeJs, FaReact, FaSwift } from "react-icons/fa";
-import { SiFirebase, SiFlutter, SiKotlin, SiNextdotjs, SiPostgresql, SiSupabase, SiTailwindcss } from "react-icons/si";
+import { FaFigma, FaNodeJs, FaPython, FaReact } from "react-icons/fa";
+import { SiCloudinary, SiFirebase, SiNextdotjs, SiPostgresql, SiRazorpay, SiScikitlearn, SiTailwindcss, SiVercel } from "react-icons/si";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 
@@ -27,7 +27,7 @@ export default function About() {
                 We build <span className="glass-text-gradient">AI and automation</span> for real workflows.
               </h1>
               <p className="mb-8 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
-                DEV Infinity builds machine learning systems, workflow automation, custom language models, and the web, mobile, and enterprise software that bring them into everyday use.
+                Dev Software builds machine learning systems, workflow automation, custom language models, and the web, mobile, and enterprise software that bring them into everyday use.
               </p>
               <div className="flex flex-wrap gap-4">
                 <Button href="/dev/contact" variant="primary" size="large">Get in Touch</Button>
@@ -39,7 +39,7 @@ export default function About() {
               <div className="grid gap-4">
                 <Card hover={false} className="glass-surface-strong space-y-3">
                   <Cloud className="text-primary" size={24} aria-hidden="true" />
-                  <h2 className="text-xl font-black text-[var(--heading)]">DEV Infinity Cloud</h2>
+                  <h2 className="text-xl font-black text-[var(--heading)]">Dev Software Cloud</h2>
                   <p className="text-sm leading-6 text-[var(--muted)]">Managed compute, hourly rentals, and model APIs for application and AI workloads.</p>
                   <Button href="/dev/cloud" size="small" variant="secondary">Explore Cloud <ArrowRight size={15} aria-hidden="true" /></Button>
                 </Card>
@@ -124,20 +124,26 @@ export default function About() {
             <p className="mx-auto max-w-2xl text-[var(--muted)]">A modern stack chosen for maintainability, speed, and product momentum.</p>
           </div>
 
-          <AnimatedDiv className="grid grid-cols-3 gap-4 md:grid-cols-4 lg:grid-cols-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
-            <TechLogo icon={FaReact} name="React" color="text-cyan-500" />
-            <TechLogo icon={SiNextdotjs} name="Next.js" color="text-[var(--heading)]" />
-            <TechLogo icon={SiTailwindcss} name="Tailwind" color="text-teal-500" />
-            <TechLogo icon={FaNodeJs} name="Node.js" color="text-green-600" />
-            <TechLogo icon={SiFirebase} name="Firebase" color="text-yellow-500" />
-            <TechLogo icon={SiPostgresql} name="PostgreSQL" color="text-blue-600" />
-            <TechLogo icon={SiSupabase} name="Supabase" color="text-emerald-500" />
-            <TechLogo icon={SiKotlin} name="Kotlin" color="text-purple-600" />
-            <TechLogo icon={SiFlutter} name="Flutter" color="text-cyan-600" />
-            <TechLogo icon={FaSwift} name="Swift" color="text-orange-500" />
-            <TechLogo icon={FaFigma} name="Figma" color="text-pink-500" />
-            <TechLogo icon={SiFirebase} name="GCP" color="text-blue-500" />
-          </AnimatedDiv>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {[
+              { name: "Web applications", tools: [[SiNextdotjs, "Next.js"], [FaReact, "React"], [SiTailwindcss, "Tailwind CSS"]] },
+              { name: "Machine learning and automation", tools: [[FaPython, "Python"], [SiScikitlearn, "scikit-learn"], [FaNodeJs, "Node.js"]] },
+              { name: "Data and infrastructure", tools: [[SiFirebase, "Firebase"], [SiPostgresql, "PostgreSQL"], [SiVercel, "Vercel"]] },
+              { name: "Design and integrations", tools: [[FaFigma, "Figma"], [SiCloudinary, "Cloudinary"], [SiRazorpay, "Razorpay"]] },
+            ].map(({ name, tools }) => (
+              <Card key={name} hover={false}>
+                <h3 className="mb-4 text-lg font-bold text-[var(--heading)]">{name}</h3>
+                <ul className="space-y-3">
+                  {tools.map(([Icon, tool]) => (
+                    <li key={tool} className="flex items-center gap-3 text-[var(--foreground)]">
+                      <Icon className="shrink-0 text-xl text-primary" aria-hidden="true" />
+                      {tool}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ))}
+          </div>
         </section>
 
         <section>
@@ -187,15 +193,6 @@ function ValueItem({ icon: Icon, title, desc }) {
       <h3 className="mb-3 text-xl font-semibold text-[var(--heading)]">{title}</h3>
       <p className="leading-7 text-[var(--muted)]">{desc}</p>
     </Card>
-  );
-}
-
-function TechLogo({ icon: Icon, name, color }) {
-  return (
-    <div className="card-shell flex flex-col items-center gap-2 rounded-2xl p-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow)]">
-      <Icon className={`text-3xl ${color}`} />
-      <span className="text-center text-xs font-medium text-[var(--muted)]">{name}</span>
-    </div>
   );
 }
 

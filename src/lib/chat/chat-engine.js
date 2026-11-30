@@ -1,5 +1,5 @@
 /**
- * DEV Infinity Chatbot — Context-aware engine
+ * Dev Software Chatbot — Context-aware engine
  * Hybrid ML + keyword inference + durable conversation memory + safe actions.
  */
 
