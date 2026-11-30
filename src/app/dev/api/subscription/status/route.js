@@ -1,6 +1,7 @@
 import { getAdminDb } from "@/lib/firebase-admin";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
 import { annualUsageWindow, getPlan, subscriptionUsage } from "@/lib/server/subscription-plans";
+import { isReceiptPaymentId } from "@/lib/server/receipt-links.mjs";
 import { z } from "zod";
 
 const querySchema = z.object({
@@ -98,6 +99,7 @@ export async function GET(request) {
             usagePeriodEnd: usageWindow?.endsAt || null,
             monthlyAmount: data.monthlyAmount,
             billing: data.billing || null,
+            canEmailReceipt: isReceiptPaymentId(data.lastPaymentId) && Number.isSafeInteger(data.lastChargeAmount) && data.lastChargeAmount > 0,
             setupFee: data.setupFee,
             cycleCount: data.cycleCount || 0,
             currentPeriodStart: data.currentPeriodStart

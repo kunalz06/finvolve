@@ -235,3 +235,17 @@
     .stackSlide :is(.hero,.section,.bottom) { padding-inline: 16px; }
     .stackNav { scrollbar-width: thin; }
 }
+
+.receiptCard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    border: 1px solid var(--course-line);
+    border-inline-start: 4px solid var(--course-brand);
+    border-radius: 12px;
+    padding: clamp(14px, 2.4vw, 24px);
+    background: var(--background);
+}
+.receiptAmount { color: var(--course-text); font-size: clamp(1.24rem, 3vw, 1.85rem); align-self: start; }
+.receiptControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+.receiptControls .actions { gap: 8px; }

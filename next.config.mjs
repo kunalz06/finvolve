@@ -61,6 +61,10 @@ const nextConfig = {
                                 value: 'origin-when-cross-origin'
                             }
                         ]
+                    },
+                    {
+                        source: '/dev/api/receipts',
+                        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
                     }
                 ];
             }

@@ -2,6 +2,8 @@ import crypto from "crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { getPlan, subscriptionPeriodEnd, subscriptionPlanMetadata, subscriptionUsage } from "@/lib/server/subscription-plans";
+import { cloudReceipt, queueReceiptEmail, receiptRef } from "@/lib/server/payment-receipts";
+import { isReceiptPaymentId } from "@/lib/server/receipt-links.mjs";
 import { activateAnnualCheckout } from "@/lib/server/cloud-annual-payments";
 import { sendSubscriptionEmailSafe, tierNames } from "@/lib/server/subscription-emails";
 
@@ -138,10 +140,13 @@ export async function POST(request) {
 
             case "subscription.charged": {
                 const charge = payload.payment?.entity;
-                if (charge?.status !== "captured") break;
-                const receipt = await db.runTransaction(async (tx) => {
-                    const saved = (await tx.get(subRef)).data();
-                    if (saved?.lastPaymentId === charge.id) return null;
+                if (charge?.status !== "captured" || charge.currency !== "INR" || !isReceiptPaymentId(charge.id) ||
+                    !Number.isSafeInteger(charge.amount) || charge.amount <= 0) break;
+                const stored = await db.runTransaction(async (tx) => {
+                    const receipt = receiptRef(db, charge.id);
+                    const [snapshot, priorReceipt] = await Promise.all([tx.get(subRef), tx.get(receipt)]);
+                    if (priorReceipt.exists) return true;
+                    const saved = snapshot.data();
                     const record = saved || buildNewSubscriptionDoc(subscriptionId, entity, entity.notes);
                     if (!record) return null;
 
@@ -152,6 +157,13 @@ export async function POST(request) {
                     const plan = getPlan(tier, billing);
                     const periodEnd = subscriptionPeriodEnd(entity, plan);
                     const newCycle = Date.parse(periodEnd) > Date.parse(record.currentPeriodEnd);
+                    const cycleAmount = Math.round(Number(applied ? pending.monthlyAmount : record.monthlyAmount) * 100);
+                    const setupAmount = Math.round(Number(record.setupFee) * 100);
+                    tx.create(receipt, cloudReceipt({
+                        payment: charge, record, reference: subscriptionId, tier, billing,
+                        setupAmount: entity.paid_count === 1 && charge.amount === cycleAmount + setupAmount ? setupAmount : 0,
+                    }));
+                    if (saved?.lastPaymentId === charge.id || (!newCycle && saved?.cycleCount > entity.paid_count)) return true;
                     const payment = {
                         cycleCount: Math.max(record.cycleCount || 1, entity.paid_count || (newCycle ? (record.cycleCount || 0) + 1 : 1)),
                         lastPaymentId: charge.id,
@@ -176,12 +188,9 @@ export async function POST(request) {
                     } else {
                         tx.update(subRef, payment);
                     }
-                    return { email: record.email, name: record.name, tier, billing };
+                    return true;
                 });
-                if (receipt) sendSubscriptionEmailSafe({
-                    to: receipt.email, name: receipt.name, billing: receipt.billing, action: "charged",
-                    planName: tierNames[receipt.tier] || receipt.tier, subscriptionId, amount: charge.amount,
-                });
+                if (stored) queueReceiptEmail(db, charge.id);
                 break;
             }
 

@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 import { getCanonicalApiUrl, getCanonicalSiteUrl } from "@/lib/server/site-url";
 import { SUPPORT_EMAIL } from "@/lib/site-contact";
 
+import { PAYMENT_GATEWAY_NOTICE } from "../payment-guidance.mjs";
 import { ensureEmailBrandLogo, renderEmail } from "./email-template";
 
 export const NEWSLETTER_COLLECTION = "newsletter_subscribers";
@@ -95,7 +96,8 @@ export function renderPaymentLinkHtml({ clientName, amount, currency = "INR", pa
             ["Amount", `${currency} ${Number(amount || 0).toLocaleString("en-IN")}`],
             ["Link expires", expiresAt ? `${new Date(expiresAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST` : "Soon"],
         ],
-        action: { label: "Open payment link", url: paymentUrl },
+        action: { label: "Pay with Razorpay", url: paymentUrl },
+        notice: PAYMENT_GATEWAY_NOTICE,
         note: notes,
     });
 }

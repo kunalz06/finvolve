@@ -1,4 +1,5 @@
 import { sendNewsletterMail } from "./newsletter";
+import { PAYMENT_GATEWAY_NOTICE } from "../payment-guidance.mjs";
 import { renderEmail } from "./email-template";
 import { getBillBreakdown, RENTAL_CONFIG } from "./rental-plans";
 
@@ -29,8 +30,9 @@ export function renderRentalBillHtml({ name, rentalId, days, hoursUsed, billBrea
             ["Actual usage rate", `${inr(bill.hourlyRateINR ?? RENTAL_CONFIG.hourlyRateINR)} per hour`],
             ["Total due", inr(bill.totalINR)],
         ],
-        action: bill.totalINR > 0 ? { label: `Pay ${inr(bill.totalINR)}`, url: paymentUrl } : null,
-        note: bill.totalINR > 0 ? "Your bill is based on recorded compute time." : "You have no additional charges.",
+        action: bill.totalINR > 0 ? { label: `Pay ${inr(bill.totalINR)} with Razorpay`, url: paymentUrl } : null,
+        notice: bill.totalINR > 0 ? PAYMENT_GATEWAY_NOTICE : null,
+        note: bill.totalINR > 0 ? null : "You have no additional charges.",
     });
 }
 
@@ -60,7 +62,7 @@ export async function sendRentalBillEmail({ to, name, rentalId, days, hoursUsed,
     return sendNewsletterMail({
         to,
         subject: `Your Dev Software Cloud usage bill \u2014 \u20B9${bd.totalINR.toLocaleString("en-IN")}`,
-        text: `Hi ${name},\n\nYour ${days}-day cloud rental (ID: ${rentalId}) has ended.\n\nCompute hours used: ${bd.hoursUsed}\nReference rate: INR ${bd.baseRateINR ?? RENTAL_CONFIG.computeRateINR} per ${bd.baseHours ?? RENTAL_CONFIG.computeHoursPerUnit} hours (not a billing slab)\nActual usage rate: INR ${bd.hourlyRateINR ?? RENTAL_CONFIG.hourlyRateINR} per hour\nTotal due: INR ${bd.totalINR.toLocaleString("en-IN", { maximumFractionDigits: 2 })}\n\nPay securely here: ${paymentUrl}`,
+        text: `Hi ${name},\n\nYour ${days}-day cloud rental (ID: ${rentalId}) has ended.\n\nCompute hours used: ${bd.hoursUsed}\nReference rate: INR ${bd.baseRateINR ?? RENTAL_CONFIG.computeRateINR} per ${bd.baseHours ?? RENTAL_CONFIG.computeHoursPerUnit} hours (not a billing slab)\nActual usage rate: INR ${bd.hourlyRateINR ?? RENTAL_CONFIG.hourlyRateINR} per hour\nTotal due: INR ${bd.totalINR.toLocaleString("en-IN", { maximumFractionDigits: 2 })}${bd.totalINR > 0 ? `\n\n${PAYMENT_GATEWAY_NOTICE}\nPay with Razorpay: ${paymentUrl}` : "\n\nYou have no additional charges."}`,
         html: renderRentalBillHtml({ name, rentalId, days, hoursUsed, billBreakdown: bd, paymentUrl }),
     });
 }

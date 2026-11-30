@@ -86,6 +86,27 @@ export default function DashboardPage() {
         }
     };
 
+    const emailReceipt = async () => {
+        if (!subscription || actionLoading) return;
+        setActionLoading("receipt");
+        setActionMessage(null);
+        setError("");
+        try {
+            const response = await fetch(apiUrl("/dev/api/subscription/email-receipt"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email.trim(), subscriptionId: subscription.subscriptionId }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Unable to request a receipt.");
+            setActionMessage({ type: "success", text: "If a receipt is available, a new link will be emailed to your billing address." });
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
     const handleAction = async (action) => {
         if (!subscription || actionLoading) return;
         setActionLoading(action);
@@ -258,7 +279,7 @@ export default function DashboardPage() {
                                         <div className="flex items-center justify-between">
                                             <span className="text-sm text-slate-600">Cycles Completed</span>
                                             <span className="font-bold text-slate-950">
-                                                {subscription.cycleCount || 0} / 12
+                                                {subscription.cycleCount || 0} / {annual ? 1 : 12}
                                             </span>
                                         </div>
                                         {subscription.currentPeriodStart && (
@@ -277,6 +298,14 @@ export default function DashboardPage() {
                                                         </span>
                                                     )}
                                                 </span>
+                                            </div>
+                                        )}
+                                        {subscription.canEmailReceipt && (
+                                            <div className="space-y-2 border-t border-[var(--border-soft)] pt-4">
+                                                <p className="text-sm text-[var(--muted)]">Get a private download link for your latest payment.</p>
+                                                <Button variant="secondary" size="small" disabled={Boolean(actionLoading)} onClick={emailReceipt}>
+                                                    {actionLoading === "receipt" ? "Requesting receipt…" : "Email latest receipt"}
+                                                </Button>
                                             </div>
                                         )}
                                     </div>

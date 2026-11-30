@@ -4,6 +4,9 @@ import { getAdminDb } from "@/lib/firebase-admin";
 import { canPublish, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, ITEM_TYPES, MODULES, IDENTITY_FILE_LIMIT, courseProfileUrl, isAssessment, printBookingOpen } from "@/lib/course.mjs";
 import { assessmentAvailability, plannedCourseItem, rubricMarks } from "@/lib/course-plan.mjs";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
+import { courseReceipt } from "@/lib/receipt-document.mjs";
+import { receiptRef, resendReceiptEmail } from "@/lib/server/payment-receipts";
+import { isReceiptPaymentId } from "@/lib/server/receipt-links.mjs";
 import { checkRateLimit } from "@/lib/server/rate-limit";
 import {
     CourseError, confirmSuspensionRefund, courseEnrollment, isEnrolled, reconcileCoursePayment, startCoursePayment, suspensionRefundAmount,
@@ -65,6 +68,7 @@ const enrollmentDetails = z.object({
 
 const schema = z.discriminatedUnion("action", [
     z.object({ action: z.literal("student") }),
+    z.object({ action: z.literal("email-receipt") }),
     z.object({ action: z.literal("start-payment"), registration: enrollmentDetails.nullable(), quotedAmount: z.number().int().positive() }),
     z.object({ action: z.literal("check-payment"), checkout: z.object({
         razorpay_order_id: z.string().regex(/^order_[a-zA-Z0-9]+$/),
@@ -191,6 +195,19 @@ async function studentAction(db, user, data) {
     if (action === "check-payment") {
         const result = await reconcileCoursePayment(ref, record, data.checkout);
         return { ...result, student: await loadStudent(user) };
+    }
+    if (action === "email-receipt") {
+        if (process.env.VERCEL_ENV === "preview" || !isReceiptPaymentId(record?.paymentId) || !record.confirmedAt || !record.email) {
+            throw new CourseError("A confirmed payment is required to email a receipt.", 404);
+        }
+        const limit = checkRateLimit(`course-receipt-email:${user.uid}`, { windowMs: 60 * 60_000, maxRequests: 3 });
+        if (!limit.allowed) throw new CourseError("Please wait before requesting another receipt.", 429);
+        const receipt = courseReceipt(record);
+        const destination = receiptRef(db, record.paymentId);
+        // Refresh the refund status while retaining the original charge details and delivery tracking.
+        await destination.set(receipt, { merge: true });
+        if (!await resendReceiptEmail(db, record.paymentId)) throw new CourseError("Check your inbox or wait two minutes before requesting another receipt.", 429);
+        return { ok: true };
     }
     if (!isEnrolled(record)) throw new CourseError("Confirmed enrollment is required.", 403);
 

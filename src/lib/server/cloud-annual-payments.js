@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getPlan, subscriptionPeriodEnd, subscriptionUsage } from "./subscription-plans";
-import { sendSubscriptionEmailSafe } from "./subscription-emails";
+import { cloudReceipt, queueReceiptEmail, receiptRef } from "./payment-receipts";
 
 export const ANNUAL_PAYMENT_SOURCE = "cloud_annual";
 const checkouts = "cloud_annual_checkouts";
@@ -77,12 +77,13 @@ export async function activateAnnualCheckout(db, payment) {
             activatedAt: FieldValue.serverTimestamp(), createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
         });
+        tx.create(receiptRef(db, payment.id), cloudReceipt({
+            payment, record: order, reference: orderId, tier: order.tier, billing: "annual", setupAmount: order.setupFee * 100,
+        }));
         tx.update(orderRef, { paymentId: payment.id });
         tx.set(checkout, { activeUntil: Date.parse(state?.activeUntil) > Date.parse(end) ? state.activeUntil : end }, { merge: true });
-        return { active: true, notify: { name: order.name, to: order.email, planName: plan.name, amount: payment.amount } };
+        return { active: true };
     });
-    if (result?.notify) sendSubscriptionEmailSafe({
-        ...result.notify, subscriptionId: orderId, action: "charged", billing: "annual",
-    });
+    if (result?.active) queueReceiptEmail(db, payment.id);
     return Boolean(result?.active);
 }
