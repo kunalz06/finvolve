@@ -251,3 +251,9 @@
 .receiptAmount { color: var(--course-text); font-size: clamp(1.24rem, 3vw, 1.85rem); align-self: start; }
 .receiptControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
 .receiptControls .actions { gap: 8px; }
+
+.catalogGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.catalogCard { display: grid; justify-items: start; align-content: start; gap: 12px; padding: clamp(18px, 3vw, 34px); border: 1px solid var(--course-line); border-radius: 16px; background: var(--course-panel); }
+.catalogCard .courseFees { align-self: stretch; justify-self: stretch; }
+.catalogBack { width: min(100% - 32px, 1280px); margin: 12px auto; }
+@media (max-width: 680px) { .catalogGrid { grid-template-columns: 1fr; } }

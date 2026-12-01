@@ -2,7 +2,8 @@
 
 import { courseReceipt, receiptDate, receiptFileName, renderReceiptDocument } from "@/lib/receipt-document.mjs";
 import { Notice, useCourseActions } from "./Account";
-import { COURSE_TITLE, inr } from "@/lib/course.mjs";
+import { courseDefinition } from "@/lib/course-catalog.mjs";
+import { inr } from "@/lib/course.mjs";
 import styles from "./course.module.css";
 
 const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
@@ -66,6 +67,7 @@ function DocumentActions({ title, description, rows, testMode, fileName, receipt
 export function CourseDocuments({ user, enrollment, showCertificate = false, testMode = false }) {
     const { busy, error, message, setMessage, run } = useCourseActions(user);
     if (!enrollment) return null;
+    const title = (courseDefinition(enrollment.courseId) ?? courseDefinition()).title;
     const receipt = enrollment.paymentId && enrollment.confirmedAt ? courseReceipt(enrollment, testMode) : null;
     if (!receipt && !showCertificate) return null;
 
@@ -85,8 +87,8 @@ export function CourseDocuments({ user, enrollment, showCertificate = false, tes
         {showCertificate && <>
             <h2>Certificate of completion</h2>
             {enrollment.courseCompleted ? <DocumentActions title="Certificate of completion" fileName="dev-software-course-certificate.html" testMode={testMode}
-                description={`Dev Software certifies that ${enrollment.name} successfully completed the ${COURSE_TITLE}.`}
-                rows={[["Student", enrollment.name], ["Course", COURSE_TITLE], ["Completion confirmed", formatDate(enrollment.courseCompletedAt)]]} />
+                description={`Dev Software certifies that ${enrollment.name} successfully completed the ${title}.`}
+                rows={[["Student", enrollment.name], ["Course", title], ["Completion confirmed", formatDate(enrollment.courseCompletedAt)]]} />
                 : <p>Your certificate will be available after Dev Software confirms successful course completion.</p>}
         </>}
     </section>;

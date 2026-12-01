@@ -1,13 +1,14 @@
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
 import {
-    courseSettingsForRelease, printBookingOpen, ITEM_TYPES, MODULES, canPublish, isAssessment, summarizeProgress,
+    ITEM_TYPES, canPublish, isAssessment, summarizeProgress,
 } from "@/lib/course.mjs";
 import { COURSE_PLAN_ITEMS, assessmentAvailability, plannedCourseItem } from "@/lib/course-plan.mjs";
-import { courseCollection, courseFilesRoot } from "./course-environment";
+import { courseCollection, courseFilesRoot, currentCourse } from "./course-environment";
+import { releaseSettings, scopedPrintBookingOpen } from "./course-release";
+import { ELECTRONICS_COURSE } from "@/lib/course-catalog.mjs";
 import { CourseError, courseEnrollment, enrollmentCheckout, isEnrolled } from "./course-payments";
 
-const COURSE_CONFIG = courseCollection("course_config");
-export const COURSE_ITEMS = courseCollection("course_items");
+export const courseItemsRef = (db) => db.collection(courseCollection("course_items"));
 
 export async function courseUser(request) {
     const match = /^Bearer (\S+)$/.exec(request.headers.get("authorization") || "");
@@ -34,39 +35,41 @@ export async function courseEnrollmentIdentity(user) {
 }
 
 export function configRef(db) {
-    return db.collection(COURSE_CONFIG).doc("professional-technology-2026");
+    return db.collection(courseCollection("course_config")).doc(currentCourse().id === ELECTRONICS_COURSE ? "electronics" : "professional-technology-2026");
 }
 
 export async function courseSettings(db) {
-    return courseSettingsForRelease((await configRef(db).get()).data());
+    return releaseSettings((await configRef(db).get()).data());
 }
 
 export function publicCourseSettings(settings) {
     const checkout = enrollmentCheckout(settings);
     if (!settings.published || !canPublish(settings)) return { published: false, hardcopyPrice: null, ...checkout };
-    return { ...settings, printBookingOpen: printBookingOpen(), ...checkout };
+    return { ...settings, printBookingOpen: scopedPrintBookingOpen(settings), ...checkout };
 }
 
-export const itemRef = (db, id) => db.collection(COURSE_ITEMS).doc(id);
-export const uploadPrefix = (uid, itemId) => `${courseFilesRoot}/submissions/${uid}/${itemId}`;
-export const identityPrefix = (uid) => `${courseFilesRoot}/identity/${uid}`;
-export const assetPrefix = (uid) => `${courseFilesRoot}/assets/${uid}`;
+export const itemRef = (db, id) => courseItemsRef(db).doc(id);
+export const uploadPrefix = (uid, itemId) => `${courseFilesRoot()}/submissions/${uid}/${itemId}`;
+export const identityPrefix = (uid) => `${courseFilesRoot()}/identity/${uid}`;
+export const assetPrefix = (uid) => `${courseFilesRoot()}/assets/${uid}`;
+
+export const scopedPlannedItem = (id) => currentCourse().id === ELECTRONICS_COURSE ? undefined : plannedCourseItem(id);
 
 export function courseItem(id, stored) {
-    const planned = plannedCourseItem(id);
+    const planned = scopedPlannedItem(id);
     if (!planned) return stored ? { ...stored, id } : undefined;
     if (planned.type === "live") return { ...planned, joinUrl: stored?.joinUrl || "", updatedAt: stored?.updatedAt };
     return { ...planned, asset: stored?.asset || null, updatedAt: stored?.updatedAt };
 }
 
 export async function courseItems(db, includeUnpublished = false) {
-    const collection = db.collection(COURSE_ITEMS);
+    const collection = courseItemsRef(db);
     const result = await collection.get();
     const stored = Object.fromEntries(result.docs.map((doc) => [doc.id, doc.data()]));
-    return [...new Set([...Object.keys(stored), ...Object.keys(COURSE_PLAN_ITEMS)])]
+    return [...new Set([...Object.keys(stored), ...Object.keys(currentCourse().id === ELECTRONICS_COURSE ? {} : COURSE_PLAN_ITEMS)])]
         .map((id) => courseItem(id, stored[id]))
         .filter((item) => includeUnpublished || item.published)
-        .sort((a, b) => MODULES.findIndex((module) => module.id === a.module) - MODULES.findIndex((module) => module.id === b.module) ||
+        .sort((a, b) => currentCourse().modules.findIndex((module) => module.id === a.module) - currentCourse().modules.findIndex((module) => module.id === b.module) ||
             Date.parse(a.startsAt || a.opensAt || a.createdAt) - Date.parse(b.startsAt || b.opensAt || b.createdAt));
 }
 
@@ -116,7 +119,7 @@ export async function loadStudent(user) {
         }),
         progress,
         submissions: visibleSubmissions,
-        summary: summarizeProgress(items, progress, visibleSubmissions, record.courseCompleted),
+        summary: summarizeProgress(items, progress, visibleSubmissions, record.courseCompleted, currentCourse().id === ELECTRONICS_COURSE),
     };
 }
 
@@ -128,7 +131,7 @@ export async function loadAdminStudent(db, uid) {
     return {
         enrollment: enrollmentView(record),
         ...work,
-        summary: summarizeProgress(items.filter((item) => item.published), work.progress, work.submissions, record.courseCompleted),
+        summary: summarizeProgress(items.filter((item) => item.published), work.progress, work.submissions, record.courseCompleted, currentCourse().id === ELECTRONICS_COURSE),
     };
 }
 

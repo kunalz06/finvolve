@@ -13,8 +13,8 @@ const media = {
     mp4: { mime: "video/mp4", resourceType: "video", maxBytes: 100 * MiB },
     webm: { mime: "video/webm", resourceType: "video", maxBytes: 100 * MiB },
 };
-const coursePath = /^course(?:-preview)?\/(?:assets\/[\w-]+|submissions\/[\w-]+\/[\w-]+)\/[a-f0-9-]{36}\.(pdf|zip|txt|mp4|webm)$/;
-const identityPath = /^course(?:-preview)?\/identity\/[\w-]+\/[a-f0-9-]{36}\.(pdf|jpg)$/;
+const coursePath = /^course(?:-preview)?(?:-electronics)?\/(?:assets\/[\w-]+|submissions\/[\w-]+\/[\w-]+)\/[a-f0-9-]{36}\.(pdf|zip|txt|mp4|webm)$/;
+const identityPath = /^course(?:-preview)?(?:-electronics)?\/identity\/[\w-]+\/[a-f0-9-]{36}\.(pdf|jpg)$/;
 const extensions = Object.fromEntries(Object.entries(media).map(([format, { mime }]) => [mime, format]));
 
 export function courseCloudinaryConfig(env = process.env) {

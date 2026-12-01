@@ -1,8 +1,8 @@
 import { FieldPath } from "firebase-admin/firestore";
 import { z } from "zod";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { canPublish, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, ITEM_TYPES, MODULES, IDENTITY_FILE_LIMIT, courseProfileUrl, isAssessment, printBookingOpen } from "@/lib/course.mjs";
-import { assessmentAvailability, plannedCourseItem, rubricMarks } from "@/lib/course-plan.mjs";
+import { canPublish, COURSE_TERMS_VERSION, DEFAULT_SETTINGS, ITEM_TYPES, IDENTITY_FILE_LIMIT, courseProfileUrl, isAssessment } from "@/lib/course.mjs";
+import { assessmentAvailability, rubricMarks } from "@/lib/course-plan.mjs";
 import { corsJson, corsPreflight } from "@/lib/server/cors";
 import { courseReceipt } from "@/lib/receipt-document.mjs";
 import { receiptRef, resendReceiptEmail } from "@/lib/server/payment-receipts";
@@ -12,10 +12,12 @@ import {
     CourseError, confirmSuspensionRefund, courseEnrollment, isEnrolled, reconcileCoursePayment, startCoursePayment, suspensionRefundAmount,
 } from "@/lib/server/course-payments";
 import {
-    COURSE_ITEMS, assetPrefix, configRef, courseEnrollmentIdentity, courseItem, courseItems, courseSettings, courseUser, enrollmentView, identityPrefix,
+    courseItemsRef, scopedPlannedItem, assetPrefix, configRef, courseEnrollmentIdentity, courseItem, courseItems, courseSettings, courseUser, enrollmentView, identityPrefix,
     itemRef, loadAdminStudent, loadStudent, publicCourseSettings, requireItem, uploadPrefix, validAssetMimes, validateItemFields,
 } from "@/lib/server/course-store";
-import { courseCollection } from "@/lib/server/course-environment";
+import { courseDefinition, electronicsReady, ELECTRONICS_COURSE } from "@/lib/course-catalog.mjs";
+import { scopedPrintBookingOpen } from "@/lib/server/course-release";
+import { courseCollection, currentCourse, withCourse } from "@/lib/server/course-environment";
 import { confirmedCourseFile, prepareCourseUpload, readCourseFile, uploadIdentityFile } from "@/lib/server/course-files";
 
 export const runtime = "nodejs";
@@ -30,17 +32,26 @@ const settingsSchema = z.object({
     ...settingsStrings,
     published: z.boolean(),
     enrollmentEnabled: z.boolean(),
+    studentFee: z.number().int().positive().max(100_000_000).nullable().optional(),
+    upskillingFee: z.number().int().positive().max(100_000_000).nullable().optional(),
+    registrationDate: z.union([z.literal(""), z.iso.date()]).optional(),
+    startDate: z.union([z.literal(""), z.iso.date()]).optional(),
+    printBookingDate: z.union([z.literal(""), z.iso.date()]).optional(),
+    internshipDuration: text(300).optional(),
+    internshipStipend: text(1200).optional(),
     hardcopyPrice: z.number().int().min(1).max(100_000_000).nullable(),
 });
 
 const itemSchema = z.object({
     id: id.optional(),
-    module: z.enum(MODULES.map(({ id: moduleId }) => moduleId)),
+    module: id,
     type: z.enum(Object.keys(ITEM_TYPES)),
     title: text(140).min(2),
     description: text(8000),
     published: z.boolean(),
     startsAt: z.union([z.literal(""), z.iso.datetime({ offset: true })]),
+    opensAt: z.iso.datetime({ offset: true }).optional(),
+    dueAt: z.iso.datetime({ offset: true }).optional(),
     joinUrl: z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(1600)]),
     maxMarks: z.number().int().min(1).max(1000).nullable(),
     asset: file.nullable(),
@@ -118,7 +129,17 @@ export function OPTIONS(request) {
     return corsPreflight(request);
 }
 
-export async function GET(request) {
+function courseRequestScope(request, work) {
+    const selected = new URL(request.url).searchParams.get("course");
+    const course = courseDefinition(selected ?? undefined);
+    return course ? withCourse(course.id, work) : response(request, { error: "Course not found." }, 404);
+}
+
+export function GET(request) {
+    return courseRequestScope(request, () => publicSettings(request));
+}
+
+async function publicSettings(request) {
     try {
         if (process.env.NODE_ENV === "development" && !process.env.FIRESTORE_EMULATOR_HOST && !process.env.FIREBASE_PROJECT_ID && !process.env.FIREBASE_SERVICE_ACCOUNT_KEY && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
             return response(request, publicCourseSettings({ ...DEFAULT_SETTINGS, published: false, enrollmentEnabled: false }));
@@ -153,7 +174,11 @@ async function identityUploadForm(request) {
     return form;
 }
 
-export async function POST(request) {
+export function POST(request) {
+    return courseRequestScope(request, () => authenticatedRequest(request));
+}
+
+async function authenticatedRequest(request) {
     try {
         const user = await courseUser(request);
         if (request.headers.get("content-type")?.startsWith("multipart/form-data")) {
@@ -226,7 +251,7 @@ async function studentAction(db, user, data) {
     if (!isEnrolled(record)) throw new CourseError("Confirmed enrollment is required.", 403);
 
     if (action === "book-printed-materials") {
-        if (!printBookingOpen()) throw new CourseError("Printed-copy booking opens on 5 December 2026.", 409);
+        if (!scopedPrintBookingOpen(await courseSettings(db))) throw new CourseError("Printed-copy booking is not open yet.", 409);
         await db.runTransaction(async (tx) => {
             const current = (await tx.get(ref)).data();
             if (!isEnrolled(current) || current.hardcopy) throw new CourseError("Printed-copy booking is unavailable for this enrollment.", 409);
@@ -285,6 +310,9 @@ async function adminAction(db, user, data) {
     }
     if (action === "admin-settings") {
         if (data.settings.published && !canPublish(data.settings)) throw new CourseError("Provide the completion criteria before publishing.");
+        if (currentCourse().id === ELECTRONICS_COURSE && data.settings.enrollmentEnabled && !electronicsReady(data.settings)) {
+            throw new CourseError("Set both fees, the registration deadline and start date, completion criteria, and internship duration and stipend before opening enrollment.");
+        }
         await configRef(db).set(data.settings);
         return { ok: true };
     }
@@ -295,12 +323,21 @@ async function adminAction(db, user, data) {
     }
     if (action === "admin-save-item") {
         const { id: existingId, asset: uploaded, ...item } = data.item;
-        const collection = db.collection(COURSE_ITEMS);
+        const collection = courseItemsRef(db);
         const ref = existingId ? collection.doc(existingId) : collection.doc();
         const prior = existingId ? await requireItem(db, existingId, { admin: true }) : null;
-        const planned = plannedCourseItem(existingId);
+        const planned = scopedPlannedItem(existingId);
         const asset = uploaded ? await confirmedCourseFile(assetPrefix(user.uid), "asset", uploaded, validAssetMimes(item.type)) : prior?.asset || null;
-        if (!planned && item.type === "exam") throw new CourseError("Use the scheduled final exam item.");
+        if (!currentCourse().modules.some((module) => module.id === item.module)) throw new CourseError("Select a module for this course.");
+        if (!planned && item.opensAt && item.dueAt && Date.parse(item.dueAt) <= Date.parse(item.opensAt)) {
+            throw new CourseError("The closing time must be after the opening time.");
+        }
+        if (!planned && item.type === "exam") {
+            if (currentCourse().id !== ELECTRONICS_COURSE) throw new CourseError("Use the scheduled final exam item.");
+            if (!asset || !item.opensAt || !item.dueAt || Date.parse(item.dueAt) <= Date.parse(item.opensAt)) {
+                throw new CourseError("Add the exam paper and a valid opening and closing time.");
+            }
+        }
         if (!planned) validateItemFields(item, asset);
         else if (planned.type === "live" && !item.joinUrl) throw new CourseError("Enter a class joining link.");
         else if (planned.type === "exam" && !asset) throw new CourseError("Upload the exam paper.");

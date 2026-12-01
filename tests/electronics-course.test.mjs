@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { courseDefinition, courseEnrollmentTerms, electronicsEnrollmentOpen, ELECTRONICS_COURSE } from "../src/lib/course-catalog.mjs";
+import { courseTerms, DEFAULT_SETTINGS, summarizeProgress } from "../src/lib/course.mjs";
+import { courseCollection, courseFilesRoot, withCourse } from "../src/lib/server/course-environment.js";
+import { courseReceipt } from "../src/lib/receipt-document.mjs";
+
+test("electronics data is isolated even when requests overlap, with a shared payment index", async () => {
+    const base = courseCollection("course_enrollments");
+    const orders = courseCollection("course_orders");
+    const legacy = courseFilesRoot();
+    await Promise.all([
+        withCourse(ELECTRONICS_COURSE, async () => {
+            await Promise.resolve();
+            assert.equal(courseCollection("course_enrollments"), base + "_electronics");
+            assert.equal(courseCollection("course_orders"), orders);
+            assert.equal(courseFilesRoot(), legacy + "-electronics");
+        }),
+        withCourse(undefined, async () => {
+            await Promise.resolve();
+            assert.equal(courseCollection("course_enrollments"), base);
+            assert.equal(courseFilesRoot(), legacy);
+        }),
+    ]);
+});
+
+test("electronics checkout requires published cohort terms and observes midnight IST", () => {
+    const start = {
+        published: true, enrollmentEnabled: true, studentFee: 100, upskillingFee: 200,
+        completionCriteria: "Complete the graded work", startDate: "2027-01-05", registrationDate: "2027-01-01",
+        internshipDuration: "Cohort duration", internshipStipend: "Cohort stipend",
+    };
+    const cutoff = Date.parse("2027-01-02T00:00:00+05:30");
+    assert.equal(electronicsEnrollmentOpen(start, cutoff - 1), true);
+    assert.equal(electronicsEnrollmentOpen(start, cutoff), false);
+    assert.equal(electronicsEnrollmentOpen({ ...start, internshipStipend: "" }, cutoff - 1), false);
+    assert.equal(electronicsEnrollmentOpen({ ...start, upskillingFee: null }, cutoff - 1), false);
+    const terms = courseEnrollmentTerms(courseDefinition(ELECTRONICS_COURSE), start, courseTerms(DEFAULT_SETTINGS)).join(" ");
+    assert.match(terms, /Cohort stipend/);
+    assert.match(terms, /software-aided chip design/);
+    assert.doesNotMatch(terms, /₹8,000/);
+    assert.equal(courseReceipt({ courseId: ELECTRONICS_COURSE }).title, courseDefinition(ELECTRONICS_COURSE).title);
+});
+
+test("electronics eligibility includes assignments, projects and a timed exam", () => {
+    const items = [
+        { id: "assignment", type: "assignment", maxMarks: 30 },
+        { id: "project", type: "project", maxMarks: 45 },
+        { id: "exam", type: "exam", maxMarks: 25, opensAt: "2027-01-01" },
+    ];
+    const partial = { exam: { marks: 25 } };
+    assert.equal(summarizeProgress(items, {}, partial, true, true).eligible, false);
+    assert.equal(summarizeProgress(items, {}, { ...partial, project: { marks: 35 }, assignment: { marks: 20 } }, true, true).eligible, false);
+    assert.equal(summarizeProgress(items, {}, { ...partial, project: { marks: 36 }, assignment: { marks: 20 } }, true, true).eligible, true);
+});

@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, COURSE_TERMS_HREF, COURSE_TERMS_VERSION, COURSE_TITLE, DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, MODULES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
-import { AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, uploadEnrollmentIdentity, useCourseAccount, useCourseActions } from "./Account";
+import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, COURSE_TERMS_HREF, COURSE_TERMS_VERSION,  DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
+import { courseDefinition, courseFees, courseEnrollmentTerms, ELECTRONICS_COURSE, ELECTRONICS_INTERNSHIP_WORK } from "@/lib/course-catalog.mjs";
+import { CourseContext, AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, uploadEnrollmentIdentity, useCourseAccount, useCourseActions } from "./Account";
 import { CourseDocuments } from "./CourseDocuments";
 import styles from "./course.module.css";
 
@@ -31,36 +32,41 @@ function loadCheckout() {
 export default function StudentPortal() {
     const search = useSearchParams();
     const { loading, user, verified } = useCourseAccount();
-    return <div className={styles.course}><div className={styles.workspace}>
-        <Link className={styles.secondary} href="/dev/course"><ArrowLeft size={17} aria-hidden="true" /> Course overview</Link>
+    const course = courseDefinition(search.get("course") ?? undefined);
+    if (!course) return <p>Course not found. <Link href="/dev/course">Browse courses</Link></p>;
+    const courseId = course.id === ELECTRONICS_COURSE ? course.id : undefined;
+    return <CourseContext.Provider value={courseId}><div className={styles.course}><div className={styles.workspace}>
+        <Link className={styles.secondary} href={course.path}><ArrowLeft size={17} aria-hidden="true" /> Course overview</Link>
+        {courseId && <p className={styles.eyebrow}>{course.title}</p>}
         {loading && <p role="status">Loading your account…</p>}
         {!loading && !user && <AccountForm beginWithEnrollment={search.get("mode") === "enroll"} />}
         {user && !verified && <VerifyEmail user={user} />}
-        {user && verified && <StudentArea key={user.uid} user={user} />}
-    </div></div>;
+        {user && verified && <StudentArea key={`${course.id}:${user.uid}`} user={user} />}
+    </div></div></CourseContext.Provider>;
 }
 
 function StudentArea({ user }) {
+    const courseId = useContext(CourseContext);
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
     const refresh = useCallback(async () => {
-        const next = await courseRequest(user, "student");
+        const next = await courseRequest(user, "student", undefined, courseId);
         setData(next);
         return next;
-    }, [user]);
+    }, [user, courseId]);
 
     useEffect(() => {
         let active = true;
-        courseRequest(user, "student").then(async (next) => {
+        courseRequest(user, "student", undefined, courseId).then(async (next) => {
             if (!active) return;
             setData(next);
             if (next.enrollment?.orderId && next.enrollment.paymentStatus === "pending") {
-                const result = await courseRequest(user, "check-payment").catch(() => null);
+                const result = await courseRequest(user, "check-payment", undefined, courseId).catch(() => null);
                 if (active && result?.student.hasAccess) setData(result.student);
             }
         }).catch((err) => { if (active) setError(err.message); });
         return () => { active = false; };
-    }, [user]);
+    }, [user, courseId]);
 
     const retry = async () => {
         setError("");
@@ -78,6 +84,10 @@ function StudentArea({ user }) {
 
 function Enrollment({ user, data, update, refresh }) {
     const { enrollment, identity, settings } = data;
+    const courseId = useContext(CourseContext);
+    const course = courseDefinition(courseId);
+    const electronics = courseId === ELECTRONICS_COURSE;
+    const enrollmentFees = courseFees(course, settings, COURSE_ENROLLMENT_TYPES);
     const googleName = identity?.provider === "google.com" ? identity.name : "";
     const identityUpload = useRef(null);
     const [selectedEnrollmentType, setEnrollmentType] = useState(() => courseEnrollmentType(enrollment));
@@ -87,12 +97,12 @@ function Enrollment({ user, data, update, refresh }) {
     const locked = Boolean(enrollment?.orderId);
     const needsForm = !locked || !enrollment.termsAcceptedAt || !enrollment.hasIdentityDocument || enrollment.termsVersion !== COURSE_TERMS_VERSION;
     const applicableSettings = settings.published ? settings : DEFAULT_SETTINGS;
-    const terms = courseTerms(applicableSettings);
+    const terms = courseEnrollmentTerms(course, applicableSettings, courseTerms(applicableSettings));
     const refundPolicy = courseRefundPolicy(applicableSettings.refundPolicy);
     const printedPrice = locked ? enrollment.hardcopyPrice : settings.printBookingOpen ? settings.hardcopyPrice : null;
     const hardcopy = locked ? enrollment.hardcopy : Boolean(printedPrice && selectedHardcopy);
     const enrollmentType = locked ? courseEnrollmentType(enrollment) : selectedEnrollmentType;
-    const enrollmentOption = COURSE_ENROLLMENT_TYPES[enrollmentType];
+    const enrollmentOption = enrollmentFees[enrollmentType];
     const amount = locked ? enrollment.amount : enrollmentOption.fee + (hardcopy ? printedPrice : 0);
 
     async function check(request, checkout) {
@@ -108,7 +118,7 @@ function Enrollment({ user, data, update, refresh }) {
         const form = new FormData(event.currentTarget);
         run(async (request) => {
             if (needsForm && !identityUpload.current) {
-                identityUpload.current = await uploadEnrollmentIdentity(user, form.get("identityDocument"));
+                identityUpload.current = await uploadEnrollmentIdentity(user, form.get("identityDocument"), courseId);
             }
             await loadCheckout();
             const details = await request("start-payment", {
@@ -135,7 +145,7 @@ function Enrollment({ user, data, update, refresh }) {
             if (details.confirmed) { await refresh(); return; }
             const razorpay = new window.Razorpay({
                 key: details.keyId, order_id: details.orderId, amount: details.amount, currency: details.currency,
-                name: "Dev Software", description: COURSE_TITLE,
+                name: "Dev Software", description: course.title,
                 prefill: details.prefill,
                 theme: { color: "#ae1029" },
                 handler: (checkout) => {
@@ -155,7 +165,7 @@ function Enrollment({ user, data, update, refresh }) {
         ? "Test checkout is unavailable until Razorpay Test Mode is configured."
         : settings.published || settings.preview ? "Registration is currently closed." : "Registration will open once the course details are published.";
     return <section className={`${styles.panel} ${styles.narrow}`}>
-        <h2>{COURSE_TITLE}</h2>
+        <h2>{course.title}</h2>
         <Notice error={error} message={message} />
         {unavailable && <p className={styles.banner}>This enrollment is unavailable. <Link href="/dev/contact">Contact Dev Software</Link> for help.</p>}
         {enrollment?.suspended && enrollment.suspensionRefund && <p>
@@ -167,7 +177,7 @@ function Enrollment({ user, data, update, refresh }) {
             {!needsForm ? <p>Checkout details are saved for {enrollment.name}. {enrollmentOption.label}. Materials: {hardcopy ? "digital and printed copies" : "digital copies"}.</p> : <>
                 {!locked ? <fieldset className={styles.fields}>
                     <legend>Enrollment type</legend>
-                    {Object.entries(COURSE_ENROLLMENT_TYPES).map(([type, option]) =>
+                    {Object.entries(enrollmentFees).map(([type, option]) =>
                         <label key={type} className={styles.check}>
                             <input type="radio" name="enrollmentType" value={type} checked={enrollmentType === type}
                                 disabled={busy || checkoutOpen} onChange={() => setEnrollmentType(type)} />
@@ -207,14 +217,14 @@ function Enrollment({ user, data, update, refresh }) {
                     <legend>Study materials</legend>
                     <label className={styles.check}><input type="radio" name="materials" disabled={locked} checked={!hardcopy} onChange={() => setHardcopy(false)} />Digital copies included</label>
                     {printedPrice ? <label className={styles.check}><input type="radio" name="materials" disabled={locked} checked={hardcopy} onChange={() => setHardcopy(true)} />Digital and printed copies · {inr(printedPrice)} extra</label> :
-                        <p className={styles.offerNote}>{settings.printBookingOpen ? "You can request printed copies after enrolling." : PRINT_BOOKING_NOTE}</p>}
+                        <p className={styles.offerNote}>{settings.printBookingOpen ? "You can request printed copies after enrolling." : electronics ? "Digital materials are included. Printed-copy booking dates will be announced." : PRINT_BOOKING_NOTE}</p>}
                 </fieldset>
                 {hardcopy && <label>Delivery address<textarea name="address" autoComplete="street-address" required minLength={10} maxLength={600} defaultValue={enrollment?.address || ""} /></label>}
             </>}
             <p aria-live="polite"><strong>Total {inr(amount)}</strong></p>
             {needsForm && <fieldset className={styles.fields}>
                 <legend>Enrollment terms</legend>
-                <p>Please read the <Link href={COURSE_TERMS_HREF} target="_blank" rel="noopener noreferrer">course enrollment terms</Link> before continuing.</p>
+                <p>Please read the <Link href={electronics ? "/dev/course/electronics#enrollment-terms" : COURSE_TERMS_HREF} target="_blank" rel="noopener noreferrer">course enrollment terms</Link> before continuing.</p>
                 <label className={styles.check}>
                     <input key={JSON.stringify([terms, refundPolicy, enrollmentType, amount])} type="checkbox" name="termsAccepted" required />
                     I have read and agree to the course enrollment terms.
@@ -228,6 +238,7 @@ function Enrollment({ user, data, update, refresh }) {
 }
 
 function PrintBooking({ user, enrollment, settings, refresh }) {
+    const electronics = useContext(CourseContext) === ELECTRONICS_COURSE;
     const { busy, error, message, run, setMessage } = useCourseActions(user);
     if (enrollment.hardcopy) return null;
     function book(event) {
@@ -242,7 +253,7 @@ function PrintBooking({ user, enrollment, settings, refresh }) {
     return <section className={styles.panel}>
         <h2>Printed study materials</h2>
         {enrollment.printBooking && <p>Your booking request is saved. Dev Software will follow up with pricing and delivery details.</p>}
-        {!settings.printBookingOpen ? <p>{PRINT_BOOKING_NOTE}</p> : <form className={styles.fields} onSubmit={book}>
+        {!settings.printBookingOpen ? <p>{electronics ? "Printed-copy bookings are not open." : PRINT_BOOKING_NOTE}</p> : <form className={styles.fields} onSubmit={book}>
             {!enrollment.printBooking && <p>Request an optional printed copy. Dev Software will confirm pricing and delivery before collecting payment.</p>}
             <label>Delivery address<textarea name="address" required minLength={10} maxLength={600} defaultValue={enrollment.printBooking?.address || ""} /></label>
             <div><button type="submit" className={styles.secondary} disabled={busy}>{enrollment.printBooking ? "Update booking address" : "Book printed copies"}</button></div>
@@ -252,7 +263,10 @@ function PrintBooking({ user, enrollment, settings, refresh }) {
 }
 
 function Dashboard({ user, data, refresh }) {
-    const [active, setActive] = useState(MODULES[0].id);
+    const course = courseDefinition(useContext(CourseContext));
+    const electronics = course.id === ELECTRONICS_COURSE;
+    const modules = course.modules;
+    const [active, setActive] = useState(modules[0].id);
     const { summary, enrollment, items } = data;
     const displayScore = summary.score === null ? "Awaiting marks" : new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2, roundingMode: "trunc" }).format(summary.score) + "%";
 
@@ -265,21 +279,21 @@ function Dashboard({ user, data, refresh }) {
                 <h2>Your progress</h2>
                 <p>{summary.finished} of {summary.total} learning activities completed</p>
                 <progress className={styles.progress} aria-label="Course activities completed" max={summary.total || 1} value={summary.finished} />
-                <p>Assignments 30% · Project checkpoints 45% · Final exam 25%</p>
+                {!electronics && <p>Assignments 30% · Project checkpoints 45% · Final exam 25%</p>}
                 <p>Course score <strong>{displayScore}</strong> · {summary.graded} of {summary.assessments} assessments graded</p>
             </section>
             <section className={styles.panel}>
                 <h2>Internship eligibility</h2>
                 <p><strong>{summary.eligible ? "Eligible for internship selection" : enrollment.courseCompleted && summary.assessments > 0 && summary.graded === summary.assessments ? "Internship score requirement unmet" : "Eligibility pending"}</strong></p>
                 <p>Selection takes place after the course ends and requires successful completion and a score above 80% overall.</p>
-                <p>{INTERNSHIP_DURATION}. {INTERNSHIP_STIPEND} {INTERNSHIP_WORK}</p>
+                <p>{electronics ? [data.settings.internshipDuration, data.settings.internshipStipend, ELECTRONICS_INTERNSHIP_WORK].filter(Boolean).join(" · ") : `${INTERNSHIP_DURATION}. ${INTERNSHIP_STIPEND} ${INTERNSHIP_WORK}`}</p>
                 {data.settings.completionCriteria && <p className={styles.preline}>{data.settings.completionCriteria}</p>}
             </section>
         </div>
         <nav className={styles.tabs} aria-label="Course modules">
-            {MODULES.map((module) => <button key={module.id} type="button" className={styles.secondary} aria-pressed={active === module.id} onClick={() => setActive(module.id)}>{module.title}</button>)}
+            {modules.map((module) => <button key={module.id} type="button" className={styles.secondary} aria-pressed={active === module.id} onClick={() => setActive(module.id)}>{module.title}</button>)}
         </nav>
-        <section className={styles.stack} aria-label={MODULES.find((module) => module.id === active).title}>
+        <section className={styles.stack} aria-label={modules.find((module) => module.id === active).title}>
             {items.filter((item) => item.module === active).map((item) => <LearningItem key={item.id} item={item} user={user} data={data} refresh={refresh} />)}
             {items.every((item) => item.module !== active) && <p className={styles.panel}>Course activities for this module will appear here when they’re available.</p>}
         </section>
@@ -287,6 +301,7 @@ function Dashboard({ user, data, refresh }) {
 }
 
 function LearningItem({ item, data, user, refresh }) {
+    const courseId = useContext(CourseContext);
     const { busy, error, run } = useCourseActions(user);
     const [media, setMedia] = useState("");
     const submission = data.submissions[item.id];
@@ -300,7 +315,7 @@ function LearningItem({ item, data, user, refresh }) {
         const form = new FormData(event.currentTarget);
         const file = form.get("file");
         run(async (request) => {
-            const attachment = file?.size ? await uploadCourseFile(user, "prepare-submission", file, { itemId: item.id }) : null;
+            const attachment = file?.size ? await uploadCourseFile(user, "prepare-submission", file, { itemId: item.id }, courseId) : null;
             await request("submit", { itemId: item.id, response: form.get("response"), file: attachment, keepFile: !attachment && form.get("keepFile") === "on" });
             await refresh();
         });

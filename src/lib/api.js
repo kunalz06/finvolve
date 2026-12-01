@@ -23,8 +23,8 @@ export function apiUrl(path) {
 }
 
 
-export function courseApiUrl() {
-    const path = "/dev/api/course";
+export function courseApiUrl(courseId) {
+    const path = courseId ? `/dev/api/course?course=${encodeURIComponent(courseId)}` : "/dev/api/course";
     // Keep Vercel Preview enrollment on its own API and Firestore collections.
     return process.env.NEXT_PUBLIC_VERCEL_ENV ? path : apiUrl(path);
 }

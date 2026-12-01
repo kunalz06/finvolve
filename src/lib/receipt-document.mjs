@@ -1,3 +1,4 @@
+import { courseDefinition } from "./course-catalog.mjs";
 import { COURSE_ENROLLMENT_TYPES, COURSE_TITLE, inr } from "./course.mjs";
 
 const shortDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
@@ -13,7 +14,7 @@ export function courseReceipt(record, testMode = false) {
     return {
         kind: "course", recipient: record.name || "", email: record.email || "",
         reference: record.orderId, paymentId: record.paymentId, paidAt: record.confirmedAt,
-        amount: record.amount, title: COURSE_TITLE, testMode,
+        amount: record.amount, title: courseDefinition(record.courseId)?.title || COURSE_TITLE, testMode,
         items: [
             [record.enrollmentType === "upskilling" ? `Course enrollment · ${COURSE_ENROLLMENT_TYPES.upskilling.label}` : "Course enrollment", record.amount - materials],
             ...(materials ? [["Printed study materials", materials]] : []),
