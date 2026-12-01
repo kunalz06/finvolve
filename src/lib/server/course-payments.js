@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import Razorpay from "razorpay";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { COURSE_ENROLLMENT_TYPES, COURSE_TERMS_VERSION, courseEnrollmentType, DEFAULT_SETTINGS, canPublish, courseRefundPolicy, courseSettingsForRelease, printBookingOpen, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
-import { courseCollection } from "./course-environment";
+import { COURSE_ENROLLMENT_TYPES, COURSE_TERMS_VERSION, courseEnrollmentType, DEFAULT_SETTINGS, canPublish, courseRefundPolicy, courseCheckoutMode, courseCheckoutOpen, courseTerms } from "@/lib/course.mjs";
+import { releaseSettings, scopedPrintBookingOpen } from "./course-release";
+import { courseFees, courseEnrollmentTerms, electronicsEnrollmentOpen, ELECTRONICS_COURSE } from "@/lib/course-catalog.mjs";
+import { courseCollection, currentCourse, withCourse } from "./course-environment";
 import { courseReceipt } from "../receipt-document.mjs";
 import { isReceiptPaymentId } from "./receipt-links.mjs";
 import { queueReceiptEmail, receiptRef } from "./payment-receipts";
@@ -36,7 +38,9 @@ function paymentConfig() {
 export function enrollmentCheckout(settings) {
     const { mode } = paymentConfig();
     return {
-        enrollmentOpen: courseCheckoutOpen(settings, environment, mode),
+        enrollmentOpen: currentCourse().id === ELECTRONICS_COURSE
+            ? Boolean(mode && electronicsEnrollmentOpen(settings))
+            : courseCheckoutOpen(settings, environment, mode),
         preview: environment === "preview",
         paymentMode: mode,
     };
@@ -72,10 +76,10 @@ export async function startCoursePayment(student, identity, registration, settin
         if (current?.paymentStatus === "refunded" || current?.suspended) {
             throw new CourseError("Contact course support about your enrollment.", 409);
         }
-        const settings = courseSettingsForRelease(config.data());
+        const settings = releaseSettings(config.data());
         const publicSettings = settings.published && canPublish(settings) ? settings : DEFAULT_SETTINGS;
         const refundPolicy = courseRefundPolicy(publicSettings.refundPolicy);
-        const terms = courseTerms(publicSettings);
+        const terms = courseEnrollmentTerms(currentCourse(), publicSettings, courseTerms(publicSettings));
         if (registration && (registration.refundPolicy !== refundPolicy || JSON.stringify(registration.terms) !== JSON.stringify(terms))) {
             throw new CourseError("The enrollment terms changed. Review the updated terms before continuing.", 409);
         }
@@ -85,6 +89,7 @@ export async function startCoursePayment(student, identity, registration, settin
             name,
             phone: registration.phone,
             dateOfBirth: registration.dateOfBirth,
+            courseId: currentCourse().id,
             enrollmentType: registration.enrollmentType,
             fieldOfStudy: registration.fieldOfStudy ?? null,
             graduationDate: registration.graduationDate ?? null,
@@ -122,12 +127,12 @@ export async function startCoursePayment(student, identity, registration, settin
         if (current?.leaseExpires > Date.now()) {
             throw new CourseError("Checkout is being prepared. Please try again shortly.", 409);
         }
-        if (registration.hardcopy && (!printBookingOpen() || !settings.published || !canPublish(settings) || !Number.isSafeInteger(settings.hardcopyPrice) || settings.hardcopyPrice <= 0)) {
+        if (registration.hardcopy && (!scopedPrintBookingOpen(settings) || !settings.published || !canPublish(settings) || !Number.isSafeInteger(settings.hardcopyPrice) || settings.hardcopyPrice <= 0)) {
             throw new CourseError("Printed copies are currently unavailable.", 409);
         }
 
         const hardcopyPrice = registration.hardcopy ? settings.hardcopyPrice : 0;
-        const amount = COURSE_ENROLLMENT_TYPES[registration.enrollmentType].fee + hardcopyPrice;
+        const amount = courseFees(currentCourse(), settings, COURSE_ENROLLMENT_TYPES)[registration.enrollmentType].fee + hardcopyPrice;
         if (amount !== quotedAmount) throw new CourseError("The price changed. Reload the enrollment to review it.", 409);
         const details = {
             ...accepting,
@@ -146,7 +151,7 @@ export async function startCoursePayment(student, identity, registration, settin
     if (reserved.existing) {
         const settled = await reconcileCoursePayment(ref, reserved);
         if (settled.confirmed) return settled;
-        const published = courseSettingsForRelease((await settingsRef.get()).data());
+        const published = releaseSettings((await settingsRef.get()).data());
         if (settled.processing || settled.refunded || !enrollmentCheckout(published).enrollmentOpen) {
             throw new CourseError(settled.processing ? "Payment is being confirmed. Check its status shortly." : "Registration is currently closed for this order.", 409);
         }
@@ -158,14 +163,14 @@ export async function startCoursePayment(student, identity, registration, settin
             amount: reserved.amount,
             currency: "INR",
             receipt: `course_${lease.replaceAll("-", "")}`.slice(0, 40),
-            notes: { source: SOURCE },
+            notes: { source: SOURCE, course: currentCourse().id },
         });
         const orderRef = db.collection(courseCollection("course_orders")).doc(order.id);
         await db.runTransaction(async (tx) => {
             const record = (await tx.get(ref)).data();
             if (record?.lease !== lease) throw new CourseError("Checkout timed out. Please try again.", 409);
             tx.update(ref, { orderId: order.id, lease: null, leaseExpires: 0 });
-            tx.create(orderRef, { uid: student.uid });
+            tx.create(orderRef, { uid: student.uid, courseId: currentCourse().id });
         });
         return paymentDetails({ ...reserved, orderId: order.id }, keyId);
     } catch (error) {
@@ -284,7 +289,7 @@ export async function reconcileCourseWebhook(orderId, paymentId) {
     if (!order) return;
     const { razorpay } = paymentClient();
     const payment = await razorpay.payments.fetch(paymentId);
-    if (payment.order_id === orderId) await settleCoursePayment(courseEnrollment(db, order.uid), payment);
+    if (payment.order_id === orderId) await withCourse(order.courseId, () => settleCoursePayment(courseEnrollment(db, order.uid), payment));
 }
 
 export async function reconcileCourseRefund(paymentId) {
@@ -293,5 +298,5 @@ export async function reconcileCourseRefund(paymentId) {
     if (!payment.order_id) return;
     const db = getAdminDb();
     const order = (await db.collection(courseCollection("course_orders")).doc(payment.order_id).get()).data();
-    if (order) await settleCoursePayment(courseEnrollment(db, order.uid), payment);
+    if (order) await withCourse(order.courseId, () => settleCoursePayment(courseEnrollment(db, order.uid), payment));
 }

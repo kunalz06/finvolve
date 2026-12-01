@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
-import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, ITEM_TYPES, MODULES, REGISTRATION_DEADLINE, inr, isAssessment } from "@/lib/course.mjs";
-import { AccountForm, Notice, SignOut, courseRequest, openFile, uploadCourseFile, useCourseAccount, useCourseActions } from "./Account";
+import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, ITEM_TYPES, REGISTRATION_DEADLINE, inr, isAssessment } from "@/lib/course.mjs";
+import { COURSES, courseDefinition, ELECTRONICS_COURSE } from "@/lib/course-catalog.mjs";
+import { CourseContext, AccountForm, Notice, SignOut, courseRequest, openFile, uploadCourseFile, useCourseAccount, useCourseActions } from "./Account";
 import { plannedCourseItem, rubricMarks } from "@/lib/course-plan.mjs";
 import styles from "./course.module.css";
 
@@ -16,16 +17,25 @@ const settingsFields = {
 };
 
 export default function CourseAdmin() {
+    const [courseId, setCourseId] = useState("technology");
     const { loading, user } = useCourseAccount();
     return <div className={styles.course}><div className={styles.workspace}>
         <Link className={styles.secondary} href="/dev/course">Course overview</Link>
         {loading && <p role="status">Loading your account…</p>}
         {!loading && !user && <AccountForm admin />}
-        {user && <AdminArea key={user.uid} user={user} />}
+        {user && <>
+            <nav className={styles.tabs} aria-label="Select course">
+                {Object.values(COURSES).map((course) => <button key={course.id} type="button" className={styles.secondary}
+                    aria-pressed={courseId === course.id} onClick={() => setCourseId(course.id)}>{course.title}</button>)}
+            </nav>
+            <CourseContext.Provider value={courseId}><AdminArea key={`${courseId}:${user.uid}`} user={user} /></CourseContext.Provider>
+        </>}
     </div></div>;
 }
 
 function AdminArea({ user }) {
+    const courseId = useContext(CourseContext);
+    const modules = courseDefinition(courseId).modules;
     const [tab, setTab] = useState("Students");
     const [data, setData] = useState(null);
     const [cursor, setCursor] = useState(undefined);
@@ -35,16 +45,16 @@ function AdminArea({ user }) {
     const { busy, error, run } = useCourseActions(user);
 
     const refresh = useCallback(async () => {
-        setData(await courseRequest(user, "admin-overview", { cursor }));
-    }, [user, cursor]);
+        setData(await courseRequest(user, "admin-overview", { cursor }, courseId));
+    }, [user, cursor, courseId]);
 
     useEffect(() => {
         let active = true;
-        courseRequest(user, "admin-overview", { cursor }).then((next) => { if (active) setData(next); }).catch((err) => {
+        courseRequest(user, "admin-overview", { cursor }, courseId).then((next) => { if (active) setData(next); }).catch((err) => {
             if (active) setData({ error: err.message });
         });
         return () => { active = false; };
-    }, [user, cursor]);
+    }, [user, cursor, courseId]);
 
     function move(next) {
         setData(null);
@@ -90,7 +100,7 @@ function AdminArea({ user }) {
                     {data.items.length === 0 && <p>Add live classes, recordings, materials, assignments, or projects.</p>}
                     <ul className={styles.adminList}>
                         {data.items.map((current) => <li key={current.id}>
-                            <div><strong>{current.title}</strong><br /><span>{MODULES.find(({ id }) => id === current.module)?.title} · {ITEM_TYPES[current.type]} · {current.published ? "Published" : "Draft"}</span></div>
+                            <div><strong>{current.title}</strong><br /><span>{modules.find(({ id }) => id === current.module)?.title} · {ITEM_TYPES[current.type]} · {current.published ? "Published" : "Draft"}</span></div>
                             <button type="button" className={styles.secondary} onClick={() => setItem(current)}>Edit<span className={styles.srOnly}> {current.title}</span></button>
                         </li>)}
                     </ul>
@@ -103,6 +113,7 @@ function AdminArea({ user }) {
 }
 
 function SettingsForm({ user, settings, refresh }) {
+    const electronics = useContext(CourseContext) === ELECTRONICS_COURSE;
     const { busy, error, message, setMessage, run } = useCourseActions(user);
 
     function save(event) {
@@ -115,6 +126,10 @@ function SettingsForm({ user, settings, refresh }) {
                 hardcopyPrice: price === "" ? null : Math.round(Number(price) * 100),
                 published: form.has("published"),
                 enrollmentEnabled: form.has("enrollmentEnabled"),
+                ...(electronics && {
+                    ...Object.fromEntries(["registrationDate", "startDate", "printBookingDate", "internshipDuration", "internshipStipend"].map((key) => [key, form.get(key)])),
+                    ...Object.fromEntries(["studentFee", "upskillingFee"].map((key) => [key, form.get(key) ? Math.round(Number(form.get(key)) * 100) : null])),
+                }),
             } });
             await refresh();
             setMessage("Publication settings saved.");
@@ -126,10 +141,23 @@ function SettingsForm({ user, settings, refresh }) {
         <p>Update the course and internship details here. Update the schedule, any additional refund terms, and the optional printed-copy price.</p>
         <Notice error={error} message={message} />
         <form className={styles.fields} onSubmit={save}>
+            {electronics && <>
+                <div className={styles.split}>
+                    <label>Current student fee (₹)<input type="number" name="studentFee" min=".01" max="1000000" step=".01" defaultValue={settings.studentFee ? settings.studentFee / 100 : ""} /></label>
+                    <label>Graduate and upskilling fee (₹)<input type="number" name="upskillingFee" min=".01" max="1000000" step=".01" defaultValue={settings.upskillingFee ? settings.upskillingFee / 100 : ""} /></label>
+                </div>
+                <div className={styles.split}>
+                    <label>Registration deadline (IST)<input type="date" name="registrationDate" defaultValue={settings.registrationDate} /></label>
+                    <label>Course start (IST)<input type="date" name="startDate" defaultValue={settings.startDate} /></label>
+                </div>
+                <label>Printed-copy booking opens (IST)<input type="date" name="printBookingDate" defaultValue={settings.printBookingDate} /></label>
+                <label>Internship duration and format<input name="internshipDuration" maxLength={300} defaultValue={settings.internshipDuration} /></label>
+                <label>Internship stipend and payment terms<textarea name="internshipStipend" maxLength={1200} defaultValue={settings.internshipStipend} /></label>
+            </>}
             <label>Printed-copy price in rupees<input type="number" name="hardcopyPrice" step=".01" min=".01" max="1000000" defaultValue={settings.hardcopyPrice === null ? "" : settings.hardcopyPrice / 100} /></label>
             {Object.entries(settingsFields).map(([key, label]) => <label key={key}>{label}<textarea name={key} maxLength={4000} defaultValue={settings[key]} /></label>)}
             <label className={styles.check}><input type="checkbox" name="published" defaultChecked={settings.published} /> Publish course details</label>
-            <label className={styles.check}><input type="checkbox" name="enrollmentEnabled" defaultChecked={settings.enrollmentEnabled} /> Enable checkout through {REGISTRATION_DEADLINE} (IST)</label>
+            <label className={styles.check}><input type="checkbox" name="enrollmentEnabled" defaultChecked={settings.enrollmentEnabled} /> {electronics ? "Open checkout through the configured deadline" : `Enable checkout through ${REGISTRATION_DEADLINE} (IST)`}</label>
             <div><button className={styles.primary} disabled={busy}>{busy ? "Saving…" : "Save settings"}</button></div>
         </form>
     </section>;
@@ -140,10 +168,13 @@ function indiaDateTime(value) {
 }
 
 function ItemEditor({ user, item, done, cancel }) {
+    const courseId = useContext(CourseContext);
+    const electronics = courseId === ELECTRONICS_COURSE;
+    const modules = courseDefinition(courseId).modules;
     const [type, setType] = useState(item.type || "live");
     const { busy, error, run } = useCourseActions(user);
     const assessment = isAssessment({ type });
-    const planned = plannedCourseItem(item.id);
+    const planned = electronics ? undefined : plannedCourseItem(item.id);
     const usesAsset = type !== "live";
     const recording = type === "recording";
 
@@ -152,7 +183,7 @@ function ItemEditor({ user, item, done, cancel }) {
         const form = new FormData(event.currentTarget);
         const selectedFile = form.get("asset");
         run(async (request) => {
-            const asset = selectedFile?.size ? await uploadCourseFile(user, "admin-prepare-asset", selectedFile) : null;
+            const asset = selectedFile?.size ? await uploadCourseFile(user, "admin-prepare-asset", selectedFile, undefined, courseId) : null;
             await request("admin-save-item", { item: {
                 id: item.id,
                 module: item.id ? item.module : form.get("module"),
@@ -161,6 +192,10 @@ function ItemEditor({ user, item, done, cancel }) {
                 description: planned ? item.description : form.get("description"),
                 published: planned ? true : form.has("published"),
                 startsAt: planned ? item.startsAt || "" : type === "live" ? `${form.get("startsAt")}:00+05:30` : "",
+                ...(!planned && electronics && assessment && {
+                    ...(form.get("opensAt") && { opensAt: `${form.get("opensAt")}:00+05:30` }),
+                    ...(form.get("dueAt") && { dueAt: `${form.get("dueAt")}:00+05:30` }),
+                }),
                 joinUrl: type === "live" ? form.get("joinUrl") : "",
                 maxMarks: assessment ? (item.id ? item.maxMarks : Number(form.get("maxMarks"))) : null,
                 asset,
@@ -174,14 +209,18 @@ function ItemEditor({ user, item, done, cancel }) {
         <Notice error={error} />
         <form className={styles.fields} onSubmit={save}>
             <div className={styles.split}>
-                <label>Module<select name="module" defaultValue={item.module || MODULES[0].id} disabled={Boolean(item.id)}>{MODULES.map(({ id, title }) => <option value={id} key={id}>{title}</option>)}</select></label>
-                <label>Item type<select value={type} disabled={Boolean(item.id)} onChange={(event) => setType(event.target.value)}>{Object.entries(ITEM_TYPES).filter(([key]) => key !== "exam" || type === "exam").map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
+                <label>Module<select name="module" defaultValue={item.module || modules[0].id} disabled={Boolean(item.id)}>{modules.map(({ id, title }) => <option value={id} key={id}>{title}</option>)}</select></label>
+                <label>Item type<select value={type} disabled={Boolean(item.id)} onChange={(event) => setType(event.target.value)}>{Object.entries(ITEM_TYPES).filter(([key]) => electronics || key !== "exam" || type === "exam").map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
             </div>
             <label>Title<input name="title" readOnly={Boolean(planned)} required minLength={2} maxLength={140} defaultValue={item.title || ""} /></label>
             <label>{assessment ? "Instructions" : recording ? "Description and transcript" : "Description"}<textarea name="description" readOnly={Boolean(planned)} required={assessment} maxLength={8000} defaultValue={item.description || ""} /></label>
             {type === "live" && <div className={styles.split}>
                 <label>Class date and time (IST)<input name="startsAt" type="datetime-local" readOnly={Boolean(planned)} required defaultValue={indiaDateTime(item.startsAt)} /></label>
                 <label>Joining link<input name="joinUrl" type="url" placeholder="https://" required defaultValue={item.joinUrl || ""} /></label>
+            </div>}
+            {electronics && assessment && <div className={styles.split}>
+                <label>Opens (IST)<input type="datetime-local" name="opensAt" required={type === "exam"} defaultValue={indiaDateTime(item.opensAt)} /></label>
+                <label>Due (IST)<input type="datetime-local" name="dueAt" required={type === "exam"} defaultValue={indiaDateTime(item.dueAt)} /></label>
             </div>}
             {assessment && <label>Maximum marks<input type="number" name="maxMarks" required min="1" max="1000" disabled={Boolean(item.id)} defaultValue={item.maxMarks || ""} /></label>}
             {usesAsset && <label>{type === "exam" ? "Exam paper" : "File"} {recording ? "(MP4 or WebM, up to 100 MB)" : "(PDF, ZIP, or TXT, up to 10 MB)"}
@@ -201,16 +240,17 @@ function ItemEditor({ user, item, done, cancel }) {
 }
 
 function StudentRecord({ user, uid, items, refreshList }) {
+    const courseId = useContext(CourseContext);
     const [data, setData] = useState(null);
     const { busy, error, message, setMessage, run } = useCourseActions(user);
 
     useEffect(() => {
         let active = true;
-        courseRequest(user, "admin-student", { uid }).then((next) => { if (active) setData(next); }).catch((err) => {
+        courseRequest(user, "admin-student", { uid }, courseId).then((next) => { if (active) setData(next); }).catch((err) => {
             if (active) setData({ error: err.message });
         });
         return () => { active = false; };
-    }, [user, uid]);
+    }, [user, uid, courseId]);
 
     async function refresh(request) {
         setData(await request("admin-student", { uid }));

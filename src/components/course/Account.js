@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import {
     GoogleAuthProvider, createUserWithEmailAndPassword, onIdTokenChanged, sendEmailVerification,
     sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
@@ -22,9 +22,9 @@ export function useCourseAccount() {
     return session;
 }
 
-export async function courseRequest(user, action, payload) {
+export async function courseRequest(user, action, payload, courseId) {
     const token = await user.getIdToken();
-    const response = await fetch(courseApiUrl(), {
+    const response = await fetch(courseApiUrl(courseId), {
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -35,12 +35,12 @@ export async function courseRequest(user, action, payload) {
     return data;
 }
 
-export async function uploadEnrollmentIdentity(user, file) {
+export async function uploadEnrollmentIdentity(user, file, courseId) {
     const { compressIdentity } = await import("./compressIdentity");
     const compressed = await compressIdentity(file);
     const form = new FormData();
     form.append("identityDocument", compressed, compressed.type === "application/pdf" ? "identification.pdf" : "identification.jpg");
-    const response = await fetch(courseApiUrl(), {
+    const response = await fetch(courseApiUrl(courseId), {
         method: "POST", cache: "no-store",
         headers: { Authorization: `Bearer ${await user.getIdToken()}` },
         body: form,
@@ -50,10 +50,10 @@ export async function uploadEnrollmentIdentity(user, file) {
     return data;
 }
 
-export async function uploadCourseFile(user, action, file, fields) {
+export async function uploadCourseFile(user, action, file, fields, courseId) {
     const mime = file.type === "application/x-zip-compressed" ? "application/zip" : file.type || ({ pdf: "application/pdf", zip: "application/zip", txt: "text/plain", mp4: "video/mp4", webm: "video/webm" })[file.name.split(".").at(-1).toLowerCase()];
     if (!mime) throw new Error("This file type is unsupported.");
-    const signed = await courseRequest(user, action, { ...fields, mime, size: file.size });
+    const signed = await courseRequest(user, action, { ...fields, mime, size: file.size }, courseId);
     const body = new FormData();
     for (const [key, value] of Object.entries(signed.fields)) body.append(key, value);
     body.append("file", file);
@@ -201,7 +201,10 @@ export function VerifyEmail({ user }) {
     </section>;
 }
 
+export const CourseContext = createContext(undefined);
+
 export function useCourseActions(user) {
+    const courseId = useContext(CourseContext);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
@@ -211,7 +214,7 @@ export function useCourseActions(user) {
         setError("");
         setMessage("");
         try {
-            await work((action, payload) => courseRequest(user, action, payload));
+            await work((action, payload) => courseRequest(user, action, payload, courseId));
         } catch (err) {
             setError(err.message);
         } finally {

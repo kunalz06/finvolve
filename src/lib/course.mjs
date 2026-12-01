@@ -120,9 +120,9 @@ export function isAssessment(item) {
     return ["assignment", "project", "exam"].includes(item.type);
 }
 
-export function summarizeProgress(items, progress = {}, submissions = {}, completed = false) {
+export function summarizeProgress(items, progress = {}, submissions = {}, completed = false, includeAllAssessments = false) {
     const assessments = items.filter(isAssessment);
-    const planned = assessments.filter((item) => item.opensAt);
+    const planned = includeAllAssessments ? assessments : assessments.filter((item) => item.opensAt);
     const work = planned.length ? planned : assessments;
     const graded = work.filter(({ id, maxMarks }) => Number.isFinite(submissions[id]?.marks) &&
         submissions[id].marks >= 0 && submissions[id].marks <= maxMarks);

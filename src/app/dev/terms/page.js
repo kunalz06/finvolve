@@ -279,6 +279,7 @@ export default function Terms() {
                   See our <Link href="/dev/privacy-policy" className="font-bold text-primary underline">Privacy Policy</Link> for how we handle identification documents.
                 </p>
                 <EnrollmentTerms />
+                <p>For the separate program, see the <Link href="/dev/course/electronics#enrollment-terms" className="font-bold text-primary underline">Advanced Electronics &amp; Chip Design enrollment terms</Link>.</p>
               </TermsSection>
 
               <TermsSection id="intellectual-property" title="4. Intellectual Property" icon={FileText}>
