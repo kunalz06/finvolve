@@ -94,6 +94,8 @@
 .faqs summary::-webkit-details-marker { display: none; }
 .faqs details[open] svg { transform: rotate(180deg); }
 .faqs details p { padding-bottom: 15px; white-space: pre-line; }
+.weekDates { display: block; color: var(--muted); font-weight: 500; }
+.weekLesson { padding-top: 8px; }
 .bottom { text-align: center; padding: 34px 0 70px; }
 .bottom .actions { justify-content: center; margin-top: 17px; }
 .workspace { padding-block: 38px 70px; }

@@ -1,11 +1,10 @@
-import { DEFAULT_SETTINGS, courseSettingsForRelease, printBookingOpen } from "@/lib/course.mjs";
-import { ELECTRONICS_COURSE } from "@/lib/course-catalog.mjs";
+import { courseSettingsForRelease, printBookingOpen } from "@/lib/course.mjs";
+import { ELECTRONICS_COHORT, ELECTRONICS_COURSE } from "@/lib/course-catalog.mjs";
 import { currentCourse } from "./course-environment";
 
 export function releaseSettings(saved) {
     return currentCourse().id === ELECTRONICS_COURSE
-        ? { ...DEFAULT_SETTINGS, enrollmentEnabled: false, internshipDuration: "", internshipStipend: "",
-            studentFee: null, upskillingFee: null, registrationDate: "", startDate: "", printBookingDate: "", ...saved }
+        ? { ...ELECTRONICS_COHORT, ...saved }
         : courseSettingsForRelease(saved);
 }
 

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { COURSE_ENROLLMENT_TYPES, courseEnrollmentType, COURSE_TERMS_HREF, COURSE_TERMS_VERSION,  DEFAULT_SETTINGS, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, ITEM_TYPES, courseRefundPolicy, courseTerms, inr, isAssessment } from "@/lib/course.mjs";
 import { courseDefinition, courseFees, courseEnrollmentTerms, ELECTRONICS_COURSE, ELECTRONICS_INTERNSHIP_WORK } from "@/lib/course-catalog.mjs";
+import { electronicsPrintBookingNote } from "@/lib/electronics-plan.mjs";
 import { CourseContext, AccountForm, Notice, SignOut, VerifyEmail, courseRequest, openFile, uploadCourseFile, uploadEnrollmentIdentity, useCourseAccount, useCourseActions } from "./Account";
 import { CourseDocuments } from "./CourseDocuments";
 import styles from "./course.module.css";
@@ -217,7 +218,7 @@ function Enrollment({ user, data, update, refresh }) {
                     <legend>Study materials</legend>
                     <label className={styles.check}><input type="radio" name="materials" disabled={locked} checked={!hardcopy} onChange={() => setHardcopy(false)} />Digital copies included</label>
                     {printedPrice ? <label className={styles.check}><input type="radio" name="materials" disabled={locked} checked={hardcopy} onChange={() => setHardcopy(true)} />Digital and printed copies · {inr(printedPrice)} extra</label> :
-                        <p className={styles.offerNote}>{settings.printBookingOpen ? "You can request printed copies after enrolling." : electronics ? "Digital materials are included. Printed-copy booking dates will be announced." : PRINT_BOOKING_NOTE}</p>}
+                        <p className={styles.offerNote}>{settings.printBookingOpen ? "You can request printed copies after enrolling." : electronics ? electronicsPrintBookingNote(settings.printBookingDate) : PRINT_BOOKING_NOTE}</p>}
                 </fieldset>
                 {hardcopy && <label>Delivery address<textarea name="address" autoComplete="street-address" required minLength={10} maxLength={600} defaultValue={enrollment?.address || ""} /></label>}
             </>}
@@ -253,7 +254,7 @@ function PrintBooking({ user, enrollment, settings, refresh }) {
     return <section className={styles.panel}>
         <h2>Printed study materials</h2>
         {enrollment.printBooking && <p>Your booking request is saved. Dev Software will follow up with pricing and delivery details.</p>}
-        {!settings.printBookingOpen ? <p>{electronics ? "Printed-copy bookings are not open." : PRINT_BOOKING_NOTE}</p> : <form className={styles.fields} onSubmit={book}>
+        {!settings.printBookingOpen ? <p>{electronics ? electronicsPrintBookingNote(settings.printBookingDate) : PRINT_BOOKING_NOTE}</p> : <form className={styles.fields} onSubmit={book}>
             {!enrollment.printBooking && <p>Request an optional printed copy. Dev Software will confirm pricing and delivery before collecting payment.</p>}
             <label>Delivery address<textarea name="address" required minLength={10} maxLength={600} defaultValue={enrollment.printBooking?.address || ""} /></label>
             <div><button type="submit" className={styles.secondary} disabled={busy}>{enrollment.printBooking ? "Update booking address" : "Book printed copies"}</button></div>

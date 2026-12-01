@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CircuitBoard, Cpu, Activity, ArrowLeft } from "lucide-react";
+import { ArrowRight, ChevronDown, CircuitBoard, Cpu, Activity, ArrowLeft } from "lucide-react";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
-import { COURSE_ENROLLMENT_TYPES, DEFAULT_SETTINGS, INTERNSHIP_SELECTION, courseRefundPolicy, courseTerms, inr } from "@/lib/course.mjs";
-import { courseDefinition, courseEnrollmentTerms, courseFees, ELECTRONICS_COURSE, ELECTRONICS_INTERNSHIP_WORK } from "@/lib/course-catalog.mjs";
+import { COURSE_ENROLLMENT_TYPES, INTERNSHIP_SELECTION, courseRefundPolicy, courseTerms, inr } from "@/lib/course.mjs";
+import { courseDefinition, courseEnrollmentTerms, courseFees, ELECTRONICS_COHORT, ELECTRONICS_COURSE, ELECTRONICS_INTERNSHIP_WORK } from "@/lib/course-catalog.mjs";
+import { electronicsWeeks } from "@/lib/electronics-plan.mjs";
 import CourseStack from "./CourseStack";
 import styles from "./course.module.css";
 
@@ -18,7 +19,7 @@ function formatDate(value) {
 
 export default function ElectronicsCourse() {
     const info = usePublicCourseSettings(ELECTRONICS_COURSE);
-    const settings = info?.published ? info : { ...DEFAULT_SETTINGS, internshipDuration: "", internshipStipend: "" };
+    const settings = info?.published ? info : ELECTRONICS_COHORT;
     const fees = courseFees(course, settings, COURSE_ENROLLMENT_TYPES);
     const terms = courseEnrollmentTerms(course, settings, courseTerms(settings));
     const actions = <div className={styles.actions}>
@@ -33,11 +34,13 @@ export default function ElectronicsCourse() {
                     <p className={styles.intro}>Design and verify digital circuits, simulate analog blocks, and model electronic systems with MATLAB and Simulink.</p></div>
                 <aside className={styles.catalogCard}>
                     <CircuitBoard className={styles.tileIcon} aria-hidden="true" /><h2>Enrollment</h2>
-                    {info?.enrollmentOpen ? <dl className={styles.courseFees}>
-                        {Object.entries(fees).map(([key, { label, fee }]) => <div key={key}><dt>{label}</dt><dd>{inr(fee)}</dd></div>)}
-                        <div><dt>Deadline (IST)</dt><dd>{formatDate(settings.registrationDate)}</dd></div>
-                        <div><dt>Course starts</dt><dd>{formatDate(settings.startDate)}</dd></div>
-                    </dl> : <p>{info === null ? "Checking enrollment availability…" : "Registration is closed. Final cohort details will appear when enrollment opens."}</p>}
+                    {info?.published && <dl className={styles.courseFees}>
+                        {Object.entries(fees).filter(([, { fee }]) => fee > 0).map(([key, { label, fee }]) => <div key={key}><dt>{label}</dt><dd>{inr(fee)}</dd></div>)}
+                        {settings.registrationDate && <div><dt>Deadline (IST)</dt><dd>{formatDate(settings.registrationDate)}</dd></div>}
+                        {settings.startDate && <div><dt>Course starts</dt><dd>{formatDate(settings.startDate)}</dd></div>}
+                        <div><dt>Duration</dt><dd>6 weeks</dd></div>
+                    </dl>}
+                    {!info?.enrollmentOpen && <p>{info === null ? "Checking enrollment availability…" : "Registration is currently closed."}</p>}
                     {actions}
                 </aside>
             </section> },
@@ -49,19 +52,34 @@ export default function ElectronicsCourse() {
                 })}</div>
             </section> },
             { id: "course-plan", label: "Course plan", content: <section className={styles.section}>
-                <h2>Course plan</h2>
+                <h2>Six-week course plan</h2>
                 <p>Start with Boolean logic, flip-flops, circuit analysis, MOSFET fundamentals, and basic programming or MATLAB. Each module moves from an intermediate design exercise to an advanced verification problem.</p>
-                <ol className={styles.planList}>
-                    <li><strong>Digital design.</strong> Implement a FIFO or controller, verify it in simulation, and analyze synthesis reports.</li>
-                    <li><strong>Analog design.</strong> Simulate a CMOS amplifier, sweep operating corners, and explain the performance trade-offs.</li>
-                    <li><strong>System simulation.</strong> Model a sampled signal chain in MATLAB and compare the model with circuit or RTL results.</li>
-                    <li><strong>Capstone and final assessment.</strong> Submit a reproducible design, testbench or simulation, and a short engineering report.</li>
-                </ol>
+                <div className={styles.faqs}>
+                    {electronicsWeeks(settings.startDate).map(({ number, title, dates, topics, work }) =>
+                        <details key={number}>
+                            <summary>
+                                <span>Week {number} · {title}{dates && <small className={styles.weekDates}>{dates}</small>}</span>
+                                <ChevronDown size={18} aria-hidden="true" />
+                            </summary>
+                            <div className={styles.weekLesson}>
+                                <p><strong>Class topics</strong> · {topics}</p>
+                                <p><strong>{number === 6 ? "Project and exam" : "Assignment"}</strong> · {work}</p>
+                            </div>
+                        </details>
+                    )}
+                </div>
                 {settings.schedule && <p>{settings.schedule}</p>}
             </section> },
             { id: "learning", label: "Learning", content: <section className={styles.section}>
                 <h2>What’s included</h2>
-                <ul className={styles.planList}><li>Live classes, recordings, and digital study materials</li><li>Assignments, practical projects, and a final assessment</li><li>Progress tracking, marks, and a course completion certificate</li><li>Optional printed copies when bookings open</li></ul>
+                <ul className={styles.planList}>
+                    <li>Live classes, recordings, and digital study materials</li>
+                    <li>Assignments, practical projects, and a final exam</li>
+                    <li>Progress tracking, marks, and a course completion certificate</li>
+                    <li>{settings.printBookingDate
+                        ? `Optional printed copies open for booking on ${formatDate(settings.printBookingDate)} (IST)`
+                        : "Optional printed copies when bookings open"}</li>
+                </ul>
             </section> },
             { id: "internship", label: "Internship", content: <section className={styles.section}>
                 <div className={styles.internship}><CircuitBoard aria-hidden="true" /><div><h2>Electronics internship opportunity</h2>

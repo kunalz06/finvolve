@@ -1,7 +1,16 @@
-import { COURSE_TITLE, MODULES } from "./course.mjs";
+import { COURSE_START_DATE, COURSE_TITLE, DEFAULT_SETTINGS, MODULES, PRINT_BOOKING_DATE, REGISTRATION_DATE } from "./course.mjs";
 
 export const ELECTRONICS_COURSE = "electronics";
 export const TECHNOLOGY_COURSE = "technology";
+
+export const ELECTRONICS_COHORT = {
+    ...DEFAULT_SETTINGS,
+    studentFee: 1_680_000,
+    upskillingFee: 1_880_000,
+    registrationDate: REGISTRATION_DATE,
+    startDate: COURSE_START_DATE,
+    printBookingDate: PRINT_BOOKING_DATE,
+};
 
 export const COURSES = {
     [TECHNOLOGY_COURSE]: { id: TECHNOLOGY_COURSE, title: COURSE_TITLE, path: "/dev/course/technology", modules: MODULES },
@@ -21,7 +30,7 @@ export function courseDefinition(id = TECHNOLOGY_COURSE) {
     return Object.hasOwn(COURSES, id) ? COURSES[id] : null;
 }
 
-export const ELECTRONICS_INTERNSHIP_WORK = "Internship work focuses on software-aided chip design, RTL and circuit simulations, and MATLAB or Simulink modeling. Projects can include testbenches, simulation reports, and design trade-off analysis.";
+export const ELECTRONICS_INTERNSHIP_WORK = "Internship work focuses on software-aided chip design, RTL and circuit simulations, and MATLAB or Simulink modeling. Projects can include testbenches, simulation reports, and design trade-off analysis. Timings will be discussed with selected students.";
 
 export function electronicsReady(settings) {
     return Boolean(settings.completionCriteria?.trim() && settings.studentFee > 0 && settings.upskillingFee > 0 &&
