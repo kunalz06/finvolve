@@ -154,7 +154,7 @@
     .dates > div { gap: 7px; }
     .dates > div + div { border: 0; padding: 0; }
     .dates svg { width: 28px; height: 28px; padding: 6px; }
-    .dates dt { font-size: .69rem; letter-spacing: .025em; white-space: nowrap; }
+    .dates dt { font-size: .69rem; letter-spacing: .025em; }
     .dates dd { font-size: .97rem; }
     .offerBody { display: none; }
     .course .mobileFee { display: block; max-width: 24rem; }
@@ -230,7 +230,7 @@
     transform: translateY(var(--panel-offset, 0px));
 }
 .courseStack[data-stacked] .stackSteps { display: block; margin-top: calc(-100dvh + var(--stack-top) + 16px); padding-bottom: calc(100dvh - var(--stack-top) - 16px); }
-.stackSteps > div { scroll-margin-top: calc(var(--stack-top) - 117px); }
+.stackSteps > div { scroll-margin-top: calc(var(--stack-top) - 1px); }
 @media (min-width: 640px) { .courseStack { --stack-top: 94px; } }
 @media (min-width: 768px) { .courseStack { --stack-top: 102px; width: min(100% - 64px, 1280px); } }
 @media (min-width: 1024px) { .courseStack { --stack-top: 114px; } }
