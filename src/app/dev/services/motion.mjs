@@ -12,3 +12,7 @@ export function scrollFraction(value, first, last) {
 export function motionMode(reduce, wide) {
   return reduce ? 'static' : wide ? 'full' : 'compact';
 }
+
+export function sceneOffset(center, viewport, amplitude = 24) {
+  return (scrollFraction(center, 0, viewport) * 2 - 1) * amplitude;
+}

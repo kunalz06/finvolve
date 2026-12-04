@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { chapterAt, motionMode, scrollFraction } from "./motion.mjs";
+import { chapterAt, motionMode, sceneOffset, scrollFraction } from "./motion.mjs";
 
 export default function ServicesMotion({ className, children }) {
   const rootRef = useRef(null);
@@ -25,20 +25,22 @@ export default function ServicesMotion({ className, children }) {
       if (root.dataset.motion === "full" && onScreen.hero) {
         root.style.setProperty("--hero-shift", `${scrollFraction(-hero.getBoundingClientRect().top, 0, height * 0.75) * 34}px`);
       }
-      if (!onScreen.story || root.dataset.motion !== "full") return;
-      const tops = chapters.map((chapter) => chapter.getBoundingClientRect().top);
-      const bounds = section.getBoundingClientRect();
+      if (!onScreen.story || root.dataset.motion === "static") return;
+      const rects = chapters.map((chapter) => chapter.getBoundingClientRect());
       const line = height * 0.52;
-      const index = chapterAt(tops, line);
+      const index = chapterAt(rects.map(({ top }) => top), line);
       if (index !== active) {
         active = index;
         section.dataset.chapter = String(index);
       }
-      section.style.setProperty("--story-progress", scrollFraction(line, bounds.top, bounds.bottom));
+      const scene = rects[index];
+      if (root.dataset.motion === "full" && scene) {
+        section.style.setProperty("--scene-offset", `${sceneOffset(scene.top + scene.height / 2, height)}px`);
+      }
     }
 
     function schedule() {
-      if (!frame && root.dataset.motion === "full" && (onScreen.hero || onScreen.story)) {
+      if (!frame && (root.dataset.motion === "full" && onScreen.hero || root.dataset.motion !== "static" && onScreen.story)) {
         frame = window.requestAnimationFrame(render);
       }
     }
@@ -52,7 +54,7 @@ export default function ServicesMotion({ className, children }) {
       const mode = motionMode(reduce.matches, wide.matches);
       root.dataset.motion = mode;
       root.style.removeProperty("--hero-shift");
-      section.style.removeProperty("--story-progress");
+      section.style.removeProperty("--scene-offset");
       sections.forEach((item) => item.removeAttribute("data-visible"));
       if (mode === "static") return;
       if ("IntersectionObserver" in window) {

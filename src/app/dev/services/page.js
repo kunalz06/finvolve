@@ -85,7 +85,7 @@ export default function ServicesPage() {
           </p>
           <div className={styles.actions}>
             <Button href="/dev/request" size="large">Start a project <ArrowRight aria-hidden="true" size={18} /></Button>
-            <Button href="#ai" variant="secondary" size="large">Explore services <ArrowDown aria-hidden="true" size={18} /></Button>
+            <a href="#ai" className={styles.explore}>Explore services <ArrowDown aria-hidden="true" size={18} /></a>
           </div>
         </div>
         <HeroArtwork />
@@ -97,43 +97,32 @@ export default function ServicesPage() {
         ))}
       </nav>
 
-      <section className={styles.story} id="ai" data-service-story data-chapter="0" aria-labelledby="focus-title">
-        <div className={styles.sectionIntro} data-service-reveal>
-          <p className={styles.eyebrow}>01 / What we build</p>
-          <h2 id="focus-title">From raw data to decisions.</h2>
-          <p>Three capabilities you can use independently or connect into one system.</p>
-        </div>
-        <div className={styles.storyGrid}>
-          <div className={styles.chapterStack}>
-            {primaryServices.map(({ id, title, icon: Icon, description, projects, cta }, index) => (
-              <article className={styles.chapter} id={id} key={id} data-service-chapter data-service-reveal>
-                <div className={styles.chapterTop}>
-                  <span className={styles.icon}><Icon size={23} aria-hidden="true" /></span>
-                  <span>{chapters[index].label}</span>
+      <section className={styles.story} id="ai" data-service-story data-chapter="0" aria-label="What we build">
+        {primaryServices.map(({ id, title, icon: Icon, description, projects, cta }, index) => {
+          const next = primaryServices[index + 1];
+          return (
+            <article className={styles.chapter} id={id} key={id} data-scene={index} data-service-chapter data-service-reveal aria-labelledby={`${id}-title`}>
+              <div className={styles.sceneInner}>
+                <div className={styles.chapterCopy}>
+                  <p className={styles.chapterTop}><Icon size={22} aria-hidden="true" />{chapters[index].label}</p>
+                  <h2 id={`${id}-title`}>{title}</h2>
+                  <p className={styles.sceneLead}>{description}</p>
+                  <ul>{projects.map((project) => <li key={project}>{project}</li>)}</ul>
+                  <p className={styles.example}>{chapters[index].example}</p>
+                  <Link className={styles.sceneCta} href={`/dev/request?service=${id}`}>{cta} <ArrowUpRight size={17} aria-hidden="true" /></Link>
                 </div>
-                <h3>{title}</h3>
-                <p>{description}</p>
-                <ul>{projects.map((project) => <li key={project}>{project}</li>)}</ul>
-                <p className={styles.example}>{chapters[index].example}</p>
-                <div className={styles.inlineArt}><ServiceArtwork index={index} /></div>
-                <Button href={`/dev/request?service=${id}`} variant="outline" size="small">
-                  {cta} <ArrowRight size={16} aria-hidden="true" />
-                </Button>
-              </article>
-            ))}
-          </div>
-          <div className={styles.stage} aria-hidden="true">
-            <div className={styles.stageHead}><span>DEV SOFTWARE / SERVICE LAB</span><span><i /> SCROLL SYNC</span></div>
-            <div className={styles.stageLayers}>
-              {chapters.map(({ label }, index) => <ServiceArtwork key={label} index={index} />)}
-            </div>
-            <div className={styles.stageRail}><i /></div>
-            <div className={styles.stageSteps}>{chapters.map(({ label }, index) => <span key={label} data-step={index}>{label}</span>)}</div>
-          </div>
-        </div>
+                <div className={styles.sceneArt}><ServiceArtwork index={index} /></div>
+              </div>
+              <div className={styles.sceneEnd}>
+                <span aria-hidden="true">0{index + 1} / 0{primaryServices.length}</span>
+                <a href={next ? `#${next.id}` : "#delivery"}>{next?.title ?? "How we deliver"} <ArrowDown size={15} aria-hidden="true" /></a>
+              </div>
+            </article>
+          );
+        })}
       </section>
 
-      <section className={styles.delivery} data-service-reveal aria-labelledby="delivery-title">
+      <section className={styles.delivery} id="delivery" data-service-reveal aria-labelledby="delivery-title">
         <div className={styles.sectionIntro}>
           <p className={styles.eyebrow}>02 / How we deliver</p>
           <h2 id="delivery-title">From pilot to production.</h2>
