@@ -1,10 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowDown, ArrowRight, BrainCircuit, Cloud, Code, Database, Globe, Palette, Shield, Smartphone, Sparkles, Workflow,
+  ArrowDown, ArrowRight, ArrowUpRight, BrainCircuit, Cloud, Code, Database, Globe, Palette, Shield, Smartphone, Sparkles, Workflow,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import styles from "./page.module.css";
+import ServicesMotion from "./ServicesMotion";
+import { HeroArtwork, ServiceArtwork } from "./ServiceArtwork";
 
 export const metadata = {
   title: "Machine Learning, Automation & LLM Development | Dev Software",
@@ -60,78 +61,119 @@ const otherServices = [
   { id: "design", icon: Palette, title: "UI and UX design", description: "Product research, prototypes, and design systems." },
 ];
 
+const chapters = [
+  { label: "01 / Signal", example: "Example: turn order history into a demand forecast." },
+  { label: "02 / Flow", example: "Example: route documents to a reviewer and log the decision." },
+  { label: "03 / Context", example: "Example: answer policy questions with a source your team can check." },
+];
+
+const process = [
+  { title: "Scope", description: "Map the workflow, available data, and a baseline for quality or time saved." },
+  { title: "Validate", description: "Test on representative inputs and review errors with the people who will use the system." },
+  { title: "Deploy", description: "Integrate with your existing tools, monitor performance, and document the handover." },
+];
+
 export default function ServicesPage() {
   return (
-    <div className={styles.page}>
-      <section className={styles.hero} aria-labelledby="services-title">
+    <ServicesMotion className={styles.page}>
+      <section className={styles.hero} data-service-hero data-service-reveal aria-labelledby="services-title">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>Dev Software Services</p>
-          <h1 id="services-title">Machine learning, automation and <span className="brand-gradient-text">custom LLMs</span></h1>
+          <p className={styles.eyebrow}>Dev Software / Services</p>
+          <h1 id="services-title">Build AI that <span className="brand-gradient-text">does real work.</span></h1>
           <p className={styles.lead}>
-            Predict outcomes from your data, automate repetitive work, and build language models and assistants for the way your team works.
+            Custom machine learning, workflow automation, and language models engineered around your data and the way your team works.
           </p>
           <div className={styles.actions}>
             <Button href="/dev/request" size="large">Start a project <ArrowRight aria-hidden="true" size={18} /></Button>
             <Button href="#ai" variant="secondary" size="large">Explore services <ArrowDown aria-hidden="true" size={18} /></Button>
           </div>
         </div>
-        <div className={styles.heroArt}>
-          <Image src="/design/services-ai.webp" alt="" fill priority sizes="(max-width: 720px) 100vw, (max-width: 1300px) 45vw, 550px" />
+        <HeroArtwork />
+      </section>
+
+      <nav className={styles.index} aria-label="Service chapters">
+        {primaryServices.map(({ id, title }, index) => (
+          <a href={`#${id}`} key={id}><span>0{index + 1}</span>{title}<ArrowUpRight size={15} aria-hidden="true" /></a>
+        ))}
+      </nav>
+
+      <section className={styles.story} id="ai" data-service-story data-chapter="0" aria-labelledby="focus-title">
+        <div className={styles.sectionIntro} data-service-reveal>
+          <p className={styles.eyebrow}>01 / What we build</p>
+          <h2 id="focus-title">From raw data to decisions.</h2>
+          <p>Three capabilities you can use independently or connect into one system.</p>
+        </div>
+        <div className={styles.storyGrid}>
+          <div className={styles.chapterStack}>
+            {primaryServices.map(({ id, title, icon: Icon, description, projects, cta }, index) => (
+              <article className={styles.chapter} id={id} key={id} data-service-chapter data-service-reveal>
+                <div className={styles.chapterTop}>
+                  <span className={styles.icon}><Icon size={23} aria-hidden="true" /></span>
+                  <span>{chapters[index].label}</span>
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+                <ul>{projects.map((project) => <li key={project}>{project}</li>)}</ul>
+                <p className={styles.example}>{chapters[index].example}</p>
+                <div className={styles.inlineArt}><ServiceArtwork index={index} /></div>
+                <Button href={`/dev/request?service=${id}`} variant="outline" size="small">
+                  {cta} <ArrowRight size={16} aria-hidden="true" />
+                </Button>
+              </article>
+            ))}
+          </div>
+          <div className={styles.stage} aria-hidden="true">
+            <div className={styles.stageHead}><span>DEV SOFTWARE / SERVICE LAB</span><span><i /> SCROLL SYNC</span></div>
+            <div className={styles.stageLayers}>
+              {chapters.map(({ label }, index) => <ServiceArtwork key={label} index={index} />)}
+            </div>
+            <div className={styles.stageRail}><i /></div>
+            <div className={styles.stageSteps}>{chapters.map(({ label }, index) => <span key={label} data-step={index}>{label}</span>)}</div>
+          </div>
         </div>
       </section>
 
-      <section className={styles.section} id="ai" aria-labelledby="focus-title">
-        <h2 id="focus-title">What we can help you build</h2>
-        <div className={styles.focusGrid}>
-          {primaryServices.map(({ id, title, icon: Icon, description, projects, cta }) => (
-            <article className={styles.focusCard} id={id} key={id}>
-              <span className={styles.icon}><Icon size={23} aria-hidden="true" /></span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-              <ul>{projects.map((project) => <li key={project}>{project}</li>)}</ul>
-              <Button href={`/dev/request?service=${id}`} variant="outline" size="small">
-                {cta} <ArrowRight size={16} aria-hidden="true" />
-              </Button>
-            </article>
-          ))}
+      <section className={styles.delivery} data-service-reveal aria-labelledby="delivery-title">
+        <div className={styles.sectionIntro}>
+          <p className={styles.eyebrow}>02 / How we deliver</p>
+          <h2 id="delivery-title">From pilot to production.</h2>
+          <p>Start with one use case and a measurable goal. Expand only once the pilot has been evaluated.</p>
         </div>
+        <ol>{process.map(({ title, description }, index) => (
+          <li key={title}><span>0{index + 1}</span><div><h3>{title}</h3><p>{description}</p></div></li>
+        ))}</ol>
       </section>
 
-      <section className={styles.delivery} aria-labelledby="delivery-title">
-        <div>
-          <h2 id="delivery-title">From pilot to production</h2>
-          <p>Start with one use case and a measurable goal. Once the pilot has been evaluated, expand it to the systems and teams that need it.</p>
+      <section className={styles.engineering} data-service-reveal aria-labelledby="engineering-title">
+        <div className={styles.sectionIntro}>
+          <p className={styles.eyebrow}>03 / Engineering toolkit</p>
+          <h2 id="engineering-title">Product engineering and design.</h2>
+          <p>The design and engineering work that gets your product built, connected, and ready to use.</p>
         </div>
-        <dl>
-          <div><dt>Scope</dt><dd>Map the workflow, available data, and a baseline for quality or time saved.</dd></div>
-          <div><dt>Validate</dt><dd>Test on representative inputs and review errors with the people who will use the system.</dd></div>
-          <div><dt>Deploy</dt><dd>Integrate with your existing tools, monitor performance, and document the handover.</dd></div>
-        </dl>
-      </section>
-
-      <section className={styles.section} aria-labelledby="engineering-title">
-        <h2 id="engineering-title">Product engineering and design</h2>
         <ul className={styles.serviceList}>
           {otherServices.map(({ id, title, icon: Icon, description }) => (
             <li id={id} key={id}>
               <Link href={`/dev/request?service=${id}`}>
-                <Icon className={styles.serviceIcon} size={20} aria-hidden="true" />
+                <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>
                 <span><strong>{title}</strong><span>{description}</span></span>
-                <ArrowRight size={17} aria-hidden="true" />
+                <ArrowUpRight size={18} aria-hidden="true" />
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className={styles.contact} aria-labelledby="contact-title">
-        <h2 id="contact-title">What are you looking to build?</h2>
-        <p>Tell us what you want to predict, automate, or build, and what tools or data you have today.</p>
-        <div className={styles.actions}>
-          <Button href="/dev/request" size="large">Start a project <ArrowRight size={18} aria-hidden="true" /></Button>
-          <Button href="/dev/contact" variant="secondary" size="large">Contact us</Button>
+      <section className={styles.contact} data-service-reveal aria-labelledby="contact-title">
+        <div>
+          <p className={styles.eyebrow}>04 / Let’s build</p>
+          <h2 id="contact-title">What are you looking to build?</h2>
+          <p>Tell us what you want to predict, automate, or build, and what tools or data you have today.</p>
+          <div className={styles.actions}>
+            <Button href="/dev/request" size="large">Start a project <ArrowRight aria-hidden="true" size={18} /></Button>
+            <Button href="/dev/contact" variant="secondary" size="large">Contact us</Button>
+          </div>
         </div>
       </section>
-    </div>
+    </ServicesMotion>
   );
 }
