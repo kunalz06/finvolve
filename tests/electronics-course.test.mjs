@@ -5,6 +5,7 @@ import { electronicsPrintBookingNote, electronicsWeeks } from "../src/lib/electr
 import { COURSE_ENROLLMENT_TYPES, courseTerms, DEFAULT_SETTINGS, summarizeProgress } from "../src/lib/course.mjs";
 import { courseCollection, courseFilesRoot, withCourse } from "../src/lib/server/course-environment.js";
 import { courseReceipt } from "../src/lib/receipt-document.mjs";
+import { renderCourseCertificate } from "../src/lib/certificate-document.mjs";
 
 test("electronics data is isolated even when requests overlap, with a shared payment index", async () => {
     const base = courseCollection("course_enrollments");
@@ -70,4 +71,20 @@ test("electronics defaults to a six-week December cohort with its own enrollment
     assert.match(weeks[5].work, /final exam/);
     assert.equal(electronicsWeeks("")[0].dates, null);
     assert.match(courseEnrollmentTerms(course, ELECTRONICS_COHORT, courseTerms(DEFAULT_SETTINGS)).join(" "), /Four months, online.*₹8,000.*₹12,000.*₹1,500.*Timings will be discussed/);
+});
+
+test("the Electronics certificate repeats an escaped recipient watermark in the standalone document", () => {
+    const sample = {
+        courseId: ELECTRONICS_COURSE,
+        name: 'Preview <img src=x onerror="alert(1)">',
+        courseCompletedAt: "2027-01-24T17:00:00+05:30",
+    };
+    const html = renderCourseCertificate(sample, true);
+    assert.equal((html.match(/class="watermark-line"/g) || []).length, 3);
+    assert.equal((html.match(/Preview &lt;img src=x onerror=&quot;alert\(1\)&quot;&gt; · 24 January 2027/g) || []).length, 3);
+    assert.doesNotMatch(html, /<img|https?:\/\//);
+    assert.match(html, /Dev Software · BEL/);
+    assert.match(html, /Course certification<\/dt><dd>Bharat Electronics Limited \(BEL\)/);
+    assert.match(html, /Razorpay Test Mode/);
+    assert.doesNotMatch(renderCourseCertificate({ ...sample, courseId: undefined }), /class="certificate-watermark"|Bharat Electronics Limited/);
 });
