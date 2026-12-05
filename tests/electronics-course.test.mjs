@@ -80,8 +80,10 @@ test("the Electronics certificate embeds both logos above the title and repeats 
         courseCompletedAt: "2027-01-24T17:00:00+05:30",
     };
     const html = renderCourseCertificate(sample, true);
-    assert.equal((html.match(/class="watermark-line"/g) || []).length, 3);
-    assert.equal((html.match(/Preview &lt;img src=x onerror=&quot;alert\(1\)&quot;&gt; · 24 January 2027/g) || []).length, 3);
+    assert.equal((html.match(/class="watermark-corner corner-\d"/g) || []).length, 4);
+    assert.equal((html.match(/class="watermark-microtext /g) || []).length, 2);
+    assert.equal((html.match(/href="#certificate-rosette-curve"/g) || []).length, 12);
+    assert.equal((html.match(/Preview &lt;img src=x onerror=&quot;alert\(1\)&quot;&gt; · 24 January 2027/g) || []).length, 9);
     assert.doesNotMatch(html, /<img src=x|https?:\/\//);
     assert.match(html, /<header class="certificate-logos">[\s\S]*?<div class="issuer-logo">[\s\S]*?<svg/);
     assert.match(html, /<img class="partner-logo" src="data:image\/jpeg;base64,[^"]+"[^>]+alt="Bharat Electronics Limited \(BEL\)">/);
