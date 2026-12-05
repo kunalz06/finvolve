@@ -2,7 +2,7 @@
 
 import { courseReceipt, receiptDate, receiptFileName, renderReceiptDocument } from "@/lib/receipt-document.mjs";
 import { Notice, useCourseActions } from "./Account";
-import { courseDefinition } from "@/lib/course-catalog.mjs";
+import { courseDefinition, ELECTRONICS_COURSE, ELECTRONICS_TRAINING_PARTNER } from "@/lib/course-catalog.mjs";
 import { inr } from "@/lib/course.mjs";
 import styles from "./course.module.css";
 
@@ -67,7 +67,8 @@ function DocumentActions({ title, description, rows, testMode, fileName, receipt
 export function CourseDocuments({ user, enrollment, showCertificate = false, testMode = false }) {
     const { busy, error, message, setMessage, run } = useCourseActions(user);
     if (!enrollment) return null;
-    const title = (courseDefinition(enrollment.courseId) ?? courseDefinition()).title;
+    const course = courseDefinition(enrollment.courseId) ?? courseDefinition();
+    const electronics = course.id === ELECTRONICS_COURSE;
     const receipt = enrollment.paymentId && enrollment.confirmedAt ? courseReceipt(enrollment, testMode) : null;
     if (!receipt && !showCertificate) return null;
 
@@ -87,8 +88,13 @@ export function CourseDocuments({ user, enrollment, showCertificate = false, tes
         {showCertificate && <>
             <h2>Certificate of completion</h2>
             {enrollment.courseCompleted ? <DocumentActions title="Certificate of completion" fileName="dev-software-course-certificate.html" testMode={testMode}
-                description={`Dev Software certifies that ${enrollment.name} successfully completed the ${title}.`}
-                rows={[["Student", enrollment.name], ["Course", title], ["Completion confirmed", formatDate(enrollment.courseCompletedAt)]]} />
+                description={`Dev Software ${electronics ? "confirms" : "certifies"} that ${enrollment.name} successfully completed the ${course.title}.`}
+                rows={[
+                    ["Student", enrollment.name],
+                    ["Course", course.title],
+                    ["Completion confirmed", formatDate(enrollment.courseCompletedAt)],
+                    ...(electronics ? [["Course certification", ELECTRONICS_TRAINING_PARTNER], ["Document issuer", "Dev Software"]] : []),
+                ]} />
                 : <p>Your certificate will be available after Dev Software confirms successful course completion.</p>}
         </>}
     </section>;
