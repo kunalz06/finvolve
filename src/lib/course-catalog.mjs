@@ -31,6 +31,9 @@ export function courseDefinition(id = TECHNOLOGY_COURSE) {
 }
 
 export const ELECTRONICS_INTERNSHIP_WORK = "Internship work focuses on software-aided chip design, RTL and circuit simulations, and MATLAB or Simulink modeling. Projects can include testbenches, simulation reports, and design trade-off analysis. Timings will be discussed with selected students.";
+export const ELECTRONICS_TRAINING_PARTNER = "Bharat Electronics Limited (BEL)";
+export const ELECTRONICS_ENGINEER_TRAINING = `Course classes include training led by engineers from ${ELECTRONICS_TRAINING_PARTNER}.`;
+export const ELECTRONICS_CERTIFICATION = `Learners who successfully complete the course receive a certificate of completion with certification by ${ELECTRONICS_TRAINING_PARTNER}.`;
 
 export function electronicsReady(settings) {
     return Boolean(settings.completionCriteria?.trim() && settings.studentFee > 0 && settings.upskillingFee > 0 &&

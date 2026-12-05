@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Activity, ArrowRight, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, CircuitBoard, Cpu, ClipboardCheck, Layers3, Laptop, Play, Shield, Video } from "lucide-react";
+import { Activity, ArrowRight, Award, BookOpen, BriefcaseBusiness, CalendarDays, ChevronDown, CircuitBoard, Cpu, ClipboardCheck, Layers3, Laptop, Play, Shield, Video } from "lucide-react";
 import usePublicCourseSettings from "@/hooks/usePublicCourseSettings";
 import { COURSE_ENROLLMENT_TYPES, COURSE_START, COURSE_START_DATE, COURSE_TERMS_HREF, IDENTITY_POLICY, INTERNSHIP_DURATION, INTERNSHIP_SELECTION, INTERNSHIP_STIPEND, INTERNSHIP_WORK, PRINT_BOOKING_NOTE, REGISTRATION_DATE, REGISTRATION_DEADLINE, SUSPENSION_POLICY, courseRefundPolicy, courseTerms, inr } from "@/lib/course.mjs";
-import { courseDefinition, courseEnrollmentTerms, courseFees, ELECTRONICS_COHORT, ELECTRONICS_COURSE, ELECTRONICS_INTERNSHIP_WORK } from "@/lib/course-catalog.mjs";
+import { courseDefinition, courseEnrollmentTerms, courseFees, ELECTRONICS_CERTIFICATION, ELECTRONICS_COHORT, ELECTRONICS_COURSE, ELECTRONICS_ENGINEER_TRAINING, ELECTRONICS_INTERNSHIP_WORK, ELECTRONICS_TRAINING_PARTNER } from "@/lib/course-catalog.mjs";
 import { electronicsPrintBookingNote } from "@/lib/electronics-plan.mjs";
 import { CourseGrading, CoursePrerequisites, CourseSchedule, ElectronicsGrading, ElectronicsSchedule } from "./CoursePlan";
 import CourseStack from "./CourseStack";
@@ -64,7 +64,7 @@ export default function CourseLanding({ allowDraft, courseId }) {
         ["When are live classes?", settings?.schedule || (electronics
             ? "The weekly plan shows the topics. Class times and joining links will appear in the student portal when posted."
             : "See the weekly plan for class dates and times in IST. Enrolled students can get joining links in the portal when they are posted.")],
-        ["Will I receive a certificate?", "Every student who successfully completes the course receives a certificate of completion."],
+        ["Will I receive a certificate?", electronics ? ELECTRONICS_CERTIFICATION : "Every student who successfully completes the course receives a certificate of completion."],
         ["How is the internship awarded?", [INTERNSHIP_SELECTION, duration && `${duration}.`, stipend].filter(Boolean).join(" ")],
         ["When can a student be suspended?", SUSPENSION_POLICY],
         ["What is the refund policy?", refundPolicy],
@@ -132,13 +132,28 @@ export default function CourseLanding({ allowDraft, courseId }) {
                         <div className={styles.materialNote}><BookOpen aria-hidden="true" /><p>{materials}</p></div>
                     </section>
                 ) },
+                ...(electronics ? [{ id: "training-partner", label: "Training & certificate", content: (
+                    <section className={styles.section} aria-labelledby="training-partner-heading">
+                        <div className={styles.internship}>
+                            <Award aria-hidden="true" />
+                            <div>
+                                <h2 id="training-partner-heading">Training and certification</h2>
+                                <dl className={styles.terms}>
+                                    <div><dt>Live instruction</dt><dd>{ELECTRONICS_ENGINEER_TRAINING}</dd></div>
+                                    <div><dt>Course completion certificate</dt><dd>{ELECTRONICS_CERTIFICATION}</dd></div>
+                                </dl>
+                                <p><a href="https://bel-india.in/" className="font-bold underline underline-offset-4">{ELECTRONICS_TRAINING_PARTNER} website</a></p>
+                            </div>
+                        </div>
+                    </section>
+                ) }] : []),
                 { id: "internship", label: "Internship", content: (
                     <section className={styles.section} aria-labelledby="internship-heading">
                         <div className={styles.internship}>
                             <BriefcaseBusiness aria-hidden="true" />
                             <div>
                                 <h2 id="internship-heading">Paid Internship Opportunity</h2>
-                                <p>All students who successfully complete the course receive a certificate. {INTERNSHIP_SELECTION}</p>
+                                <p>{electronics ? INTERNSHIP_SELECTION : `All students who successfully complete the course receive a certificate. ${INTERNSHIP_SELECTION}`}</p>
                                 <dl className={styles.terms}>
                                     {settings?.completionCriteria && <div><dt>Course completion</dt><dd>{settings.completionCriteria}</dd></div>}
                                     {duration && <div><dt>Duration and format</dt><dd>{duration}</dd></div>}
