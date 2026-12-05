@@ -1,5 +1,6 @@
 import { courseDefinition, ELECTRONICS_COURSE, ELECTRONICS_TRAINING_PARTNER } from "./course-catalog.mjs";
 import { belCertificateLogo } from "./bel-certificate-logo.mjs";
+import { certificateWatermark } from "./certificate-watermark.mjs";
 
 const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
 
@@ -33,11 +34,7 @@ export function renderCourseCertificate(enrollment, testMode = false) {
     ];
     const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-    const watermark = electronics ? `<div class="certificate-watermark" aria-hidden="true">${Array.from({ length: 3 }, () =>
-        `<div class="watermark-line"><div class="watermark-brands">Dev Software · BEL</div>
-            <div class="watermark-recipient">${[enrollment.name, completionDate].filter(Boolean).map(escape).join(" · ")}</div>
-        </div>`
-    ).join("")}</div>` : "";
+    const watermark = electronics ? certificateWatermark([enrollment.name, completionDate].filter(Boolean).map(escape).join(" · ")) : "";
     return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${certificateTitle} | Dev Software</title>
@@ -51,14 +48,22 @@ dl { margin-top: 1.75rem; } dt { font-weight: 700; } dd { margin: 0 0 .7rem; ove
 .issuer-logo { display: flex; align-items: center; gap: .5rem; font-weight: 750; }
 .issuer-logo svg { flex: none; }
 .partner-logo { display: block; width: clamp(6rem, 33vw, 10rem); height: auto; }
-.watermarked { position: relative; isolation: isolate; overflow: hidden; }
-.certificate-watermark { position: absolute; inset: 0; z-index: -1; display: grid; grid-template-rows: repeat(3, 1fr); pointer-events: none; user-select: none; opacity: .12; }
-.watermark-line { align-self: center; text-align: center; transform: rotate(-16deg); padding-inline: 15%; font-weight: 700; }
-.watermark-brands { font-size: clamp(1rem, 3.5vw, 1.65rem); }
-.watermark-recipient { font-size: .85rem; overflow-wrap: anywhere; }
+.watermarked { position: relative; isolation: isolate; overflow: hidden; background: #fffdfa; }
+.certificate-watermark { position: absolute; inset: 9px; z-index: -1; border: 1px solid #ead6db; pointer-events: none; user-select: none; }
+.watermark-rosette { position: absolute; width: min(70%, 430px); height: auto; top: 59%; left: 50%; transform: translate(-50%, -50%) rotate(-9deg); opacity: .32; }
+.watermark-corner { position: absolute; width: clamp(28px, 9vw, 68px); height: auto; opacity: .64; }
+.corner-1 { top: 0; left: 0; }
+.corner-2 { top: 0; right: 0; transform: rotate(90deg); }
+.corner-3 { bottom: 0; right: 0; transform: rotate(180deg); }
+.corner-4 { bottom: 0; left: 0; transform: rotate(270deg); }
+.watermark-microtext { position: absolute; inset-inline: clamp(36px, 11vw, 74px); overflow: hidden; white-space: nowrap; color: #a07280; font: 600 5.5px/1.3 monospace; letter-spacing: .11em; }
+.microtext-top { top: 4px; }
+.microtext-bottom { bottom: 4px; }
+.watermark-imprint { position: absolute; top: 59%; inset-inline: 15%; transform: translateY(-50%) rotate(-19deg); text-align: center; color: #9c3550; opacity: .15; font-size: clamp(1rem, 3vw, 1.65rem); font-weight: 800; }
+.watermark-imprint small { display: block; font-size: .64em; overflow-wrap: anywhere; }
 @media print {
     main { margin: 0; break-inside: avoid; }
-    .certificate-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .watermarked, .certificate-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
 <main${electronics ? ' class="watermarked"' : ""}>${watermark}${electronics ? electronicsBrands : "<strong>Dev Software</strong>"}<h1>${certificateTitle}</h1>
