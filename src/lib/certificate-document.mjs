@@ -1,0 +1,58 @@
+import { courseDefinition, ELECTRONICS_COURSE, ELECTRONICS_TRAINING_PARTNER } from "./course-catalog.mjs";
+
+const dateFormatter = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
+
+function formatDate(value) {
+    return value && dateFormatter.format(new Date(value));
+}
+
+const certificateTitle = "Certificate of completion";
+
+export function renderCourseCertificate(enrollment, testMode = false) {
+    const course = courseDefinition(enrollment.courseId) ?? courseDefinition();
+    const electronics = course.id === ELECTRONICS_COURSE;
+    const completionDate = formatDate(enrollment.courseCompletedAt);
+    const description = `Dev Software ${electronics ? "confirms" : "certifies"} that ${enrollment.name} successfully completed the ${course.title}.`;
+    const rows = [
+        ["Student", enrollment.name],
+        ["Course", course.title],
+        ["Completion confirmed", completionDate],
+        ...(electronics ? [["Course certification", ELECTRONICS_TRAINING_PARTNER], ["Document issuer", "Dev Software"]] : []),
+    ];
+    const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+    const watermark = electronics ? `<div class="certificate-watermark" aria-hidden="true">${Array.from({ length: 3 }, () =>
+        `<div class="watermark-line"><div class="watermark-brands">
+            <svg viewBox="0 0 64 64" width="38" height="38" focusable="false" aria-hidden="true">
+                <rect width="64" height="64" rx="15" fill="#141e36"/>
+                <path d="M14 17h12c10 0 16 6.4 16 15s-6 15-16 15H14V17zm7 7v16h5c5.7 0 9-3 9-8s-3.3-8-9-8h-5z" fill="#fff"/>
+                <path d="M39 46h11" stroke="#ff687e" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <span>Dev Software · BEL</span>
+        </div><div class="watermark-recipient">${[enrollment.name, completionDate].filter(Boolean).map(escape).join(" · ")}</div></div>`
+    ).join("")}</div>` : "";
+    return `<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${certificateTitle} | Dev Software</title>
+<style>
+@page { margin: 18mm; }
+body { color: #16203a; background: #fff; font: 16px/1.55 system-ui, sans-serif; margin: 0; }
+main { border: 2px solid #ae1029; max-width: 45rem; padding: clamp(1.25rem, 5vw, 3rem); margin: 1.5rem auto; }
+strong { color: #ae1029; } h1 { font-size: 2rem; margin: .5rem 0 1rem; } p { overflow-wrap: anywhere; }
+dl { margin-top: 1.75rem; } dt { font-weight: 700; } dd { margin: 0 0 .7rem; overflow-wrap: anywhere; }
+.watermarked { position: relative; isolation: isolate; overflow: hidden; }
+.certificate-watermark { position: absolute; inset: 0; z-index: -1; display: grid; grid-template-rows: repeat(3, 1fr); pointer-events: none; user-select: none; opacity: .12; }
+.watermark-line { align-self: center; text-align: center; transform: rotate(-16deg); padding-inline: 15%; font-weight: 700; }
+.watermark-brands { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: clamp(1rem, 3.5vw, 1.65rem); }
+.watermark-brands svg { flex: none; }
+.watermark-recipient { font-size: .85rem; overflow-wrap: anywhere; }
+@media print {
+    main { margin: 0; break-inside: avoid; }
+    .certificate-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+<main${electronics ? ' class="watermarked"' : ""}>${watermark}<strong>Dev Software</strong><h1>${certificateTitle}</h1>
+${testMode ? "<p>Razorpay Test Mode</p>" : ""}
+<p>${escape(description)}</p><dl>${rows.filter(([, value]) => Boolean(value)).map(([label, value]) =>
+        `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join("")}</dl></main></html>`;
+}
